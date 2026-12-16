@@ -444,6 +444,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   return NextResponse.json(response, {
     status: result.allowed ? 200 : 403,
-    headers: { "cache-control": "no-store", "x-create-decision": result.code },
+    headers: { "cache-control": "no-store", "x-remit-decision": result.code },
   });
 }
