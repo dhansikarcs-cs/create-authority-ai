@@ -332,7 +332,7 @@ export default async function IntegrationsPage() {
           <div className="mt-4 space-y-3 text-[11px] text-slate-400">
             <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
               <p className="text-slate-300">1) Set env vars</p>
-              <pre className="mt-2 whitespace-pre-wrap font-mono text-[10.5px] text-slate-400">{`VIGIL_URL=http://localhost:3100\nVIGIL_AGENT_KEY=vigil_...   (Settings → Create agent key)`}</pre>
+              <pre className="mt-2 whitespace-pre-wrap font-mono text-[10.5px] text-slate-400">{`VIGIL_URL=https://your-app.vercel.app\nVIGIL_AGENT_KEY=vigil_...   (Settings → Create agent key)`}</pre>
             </div>
             <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
               <p className="text-slate-300">2) Add the guard (Python)</p>
