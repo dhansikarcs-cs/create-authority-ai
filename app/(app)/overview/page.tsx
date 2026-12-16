@@ -26,7 +26,7 @@ import { formatCompact, formatCurrency, formatRelative, humanize, isExpired } fr
 import { combineSignals, agentContinuity } from "@/lib/app/monitoring";
 import { Badge, DemoBadge, EmptyState, PageHeader, Panel, ProgressBar, StatCard, tdClass, thClass, type Tone } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Overview · VIGIL" };
+export const metadata: Metadata = { title: "Overview · Remit" };
 
 type AgentRow = { id: string; display_name: string; status: string; external_id: string; is_demo: boolean };
 type PolicyRow = {
@@ -497,7 +497,7 @@ export default async function OverviewPage() {
             <div className="max-w-xl">
               <h2 className="text-lg font-semibold text-white">Connect your first governed agent</h2>
               <p className="mt-2 text-sm leading-6 text-slate-500">
-                VIGIL verifies that agent actions stay within human-granted authority and attributes
+                Remit verifies that agent actions stay within human-granted authority and attributes
                 resources to that same authority. Start with three steps.
               </p>
               <ol className="mt-5 grid gap-3 text-sm sm:grid-cols-3">

@@ -72,7 +72,7 @@ export function NewAgentForm() {
           maxLength={48}
         />
         <p className="hint">
-          Stable identifier your agent runtime uses when calling the VIGIL gateway. Lowercase letters, numbers and hyphens.
+          Stable identifier your agent runtime uses when calling the Remit gateway. Lowercase letters, numbers and hyphens.
         </p>
       </div>
 

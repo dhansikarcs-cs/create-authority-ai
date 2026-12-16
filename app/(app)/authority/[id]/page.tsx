@@ -32,7 +32,7 @@ import {
 import { ConfirmButton } from "@/components/confirm-button";
 import { revokePolicy } from "../actions";
 
-export const metadata: Metadata = { title: "Authority detail · VIGIL" };
+export const metadata: Metadata = { title: "Authority detail · Remit" };
 
 type PolicyRow = {
   id: string;

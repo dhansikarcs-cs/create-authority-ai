@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatRelative, isExpired } from "@/lib/app/format";
 import { Badge, EmptyState, PageHeader, Panel, SectionHeader, tdClass, thClass, type Tone } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Evidence integrity · VIGIL" };
+export const metadata: Metadata = { title: "Evidence integrity · Remit" };
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -477,7 +477,7 @@ export default async function EvidencePage() {
       </Panel>
 
       <p className="text-[11px] leading-5 text-slate-600">
-        Scope note: integrity here means internal consistency of VIGIL&apos;s own records. It does not attest to activity on
+        Scope note: integrity here means internal consistency of Remit&apos;s own records. It does not attest to activity on
         external platforms, and it does not replace a third-party audit.
       </p>
     </div>

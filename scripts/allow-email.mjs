@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * VIGIL · beta allowlist manager (service role, server-side only).
+ * Remit · beta allowlist manager (service role, server-side only).
  *
  * Adds an email to the invite-only beta allowlist so it can register.
  *

@@ -1,4 +1,4 @@
--- VIGIL · initial schema (Milestone 2/3 foundation)
+-- Remit · initial schema (Milestone 2/3 foundation)
 -- Apply in the Supabase SQL Editor: Supabase dashboard -> SQL Editor -> New query -> paste -> Run.
 -- Safe to re-run: uses IF NOT EXISTS and DROP POLICY IF EXISTS.
 --

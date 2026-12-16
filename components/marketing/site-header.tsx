@@ -23,7 +23,7 @@ export function SiteHeader() {
             <ShieldCheck className="h-[18px] w-[18px] text-cyan-200" />
           </span>
           <span className="min-w-0">
-            <span className="block text-[13px] font-semibold tracking-[0.22em] text-white">VIGIL</span>
+            <span className="block text-[13px] font-semibold tracking-[0.22em] text-white">REMIT</span>
             <span className="block truncate text-[9px] uppercase tracking-[0.18em] text-slate-500">
               Authority intelligence
             </span>

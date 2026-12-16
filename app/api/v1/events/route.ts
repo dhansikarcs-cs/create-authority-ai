@@ -85,8 +85,8 @@ function bearerToken(request: NextRequest): string | null {
   const header = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(header.trim());
   const token = match?.[1]?.trim();
-  // `create_` accepted for keys issued before the VIGIL rebrand.
-  return token && (token.startsWith("vigil_") || token.startsWith("create_")) ? token : null;
+  // Older key prefixes stay valid so previously issued keys keep working.
+  return token && ["remit_", "vigil_", "create_"].some((prefix) => token.startsWith(prefix)) ? token : null;
 }
 
 function deny(
@@ -126,7 +126,7 @@ function alertCategory(code: string): "authority" | "resource" | "security" {
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const token = bearerToken(request);
   if (!token) {
-    return deny(401, "UNAUTHENTICATED", "Provide an agent key as `Authorization: Bearer vigil_...`.");
+    return deny(401, "UNAUTHENTICATED", "Provide an agent key as `Authorization: Bearer remit_...`.");
   }
 
   const admin = createAdminClient();

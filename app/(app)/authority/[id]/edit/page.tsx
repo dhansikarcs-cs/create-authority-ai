@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader, Panel } from "@/components/ui";
 import { PolicyForm } from "../../policy-form";
 
-export const metadata: Metadata = { title: "Amend authority · VIGIL" };
+export const metadata: Metadata = { title: "Amend authority · Remit" };
 
 type PolicyRow = {
   id: string;

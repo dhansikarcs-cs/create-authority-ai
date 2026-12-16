@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { EmptyState, PageHeader, Panel } from "@/components/ui";
 import { PolicyForm } from "../policy-form";
 
-export const metadata: Metadata = { title: "Grant authority · VIGIL" };
+export const metadata: Metadata = { title: "Grant authority · Remit" };
 
 export default async function NewAuthorityPage({
   searchParams,

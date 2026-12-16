@@ -1,8 +1,8 @@
-# VIGIL — Continuous Authority for Autonomous AI
+# Remit — Every agent acts within its remit
 
-VIGIL governs AI-agent authority and resource consumption: spend, tokens, compute, tools, data and delegation. Humans grant scoped authority; a deterministic engine decides whether an action is allowed; every decision and every resource event is recorded.
+Remit governs AI-agent authority and resource consumption: spend, tokens, compute, tools, data and delegation. Humans grant scoped authority; a deterministic engine decides whether an action is allowed; every decision and every resource event is recorded.
 
-The name **VIGIL** reflects the product's core job: continuously watching every agent action and keeping it inside human-granted authority. AuthorityCheck remains the deterministic verification capability inside VIGIL.
+The name **Remit** reflects the product's core job: continuously watching every agent action and keeping it inside human-granted authority. AuthorityCheck remains the deterministic verification capability inside Remit.
 
 This repository is the working MVP. It is not a mock: authentication, tenant isolation, authority policies, version history, delegation, verification, telemetry ingestion and the audit trail all run against Supabase Postgres with row-level security.
 
@@ -29,9 +29,9 @@ The first successful journey is: create account → workspace onboarding → reg
 ## What is simulated or not implemented
 
 - Demo data is explicitly tagged `is_demo` and every demo event uses `source = 'simulated'`.
-- VIGIL does **not** move money or execute payments. Financial events are records of authority and spend, not transactions.
-- VIGIL does **not** connect directly to model providers, cloud billing or banks. There is no fake “connected” status; the Integrations page states what is not built.
-- Enforcement applies to traffic submitted through the gateway or the verification console. VIGIL cannot block traffic on platforms it has no connector for, and never claims to.
+- Remit does **not** move money or execute payments. Financial events are records of authority and spend, not transactions.
+- Remit does **not** connect directly to model providers, cloud billing or banks. There is no fake “connected” status; the Integrations page states what is not built.
+- Enforcement applies to traffic submitted through the gateway or the verification console. Remit cannot block traffic on platforms it has no connector for, and never claims to.
 
 ## Requirements
 
@@ -90,7 +90,7 @@ Issue an agent key in **Settings** (shown once; only a SHA-256 hash and prefix a
 
 ```http
 POST /api/v1/events
-Authorization: Bearer vigil_<key>
+Authorization: Bearer remit_<key>
 Content-Type: application/json
 
 {

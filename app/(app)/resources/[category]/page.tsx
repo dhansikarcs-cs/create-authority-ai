@@ -64,8 +64,8 @@ function agentName(value: PolicyRow["agents"]): string {
 
 export async function generateMetadata({ params }: { params: Promise<{ category: string }> }): Promise<Metadata> {
   const { category } = await params;
-  if (!isResourceCategory(category)) return { title: "Resources · VIGIL" };
-  return { title: `${CATEGORY_CONFIG[category].label} · VIGIL` };
+  if (!isResourceCategory(category)) return { title: "Resources · Remit" };
+  return { title: `${CATEGORY_CONFIG[category].label} · Remit` };
 }
 
 export default async function ResourceCategoryPage({ params }: { params: Promise<{ category: string }> }) {

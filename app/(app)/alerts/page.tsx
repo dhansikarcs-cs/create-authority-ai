@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AlertRow, type AlertItem } from "@/components/alert-row";
 import { EmptyState, PageHeader, Panel, type Tone } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Alerts · VIGIL" };
+export const metadata: Metadata = { title: "Alerts · Remit" };
 
 type AlertRowRaw = {
   id: string;

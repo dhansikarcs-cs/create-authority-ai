@@ -1,4 +1,4 @@
-# VIGIL — Milestone 1: Repository Inspection Report
+# Remit — Milestone 1: Repository Inspection Report
 
 Date: 2026-12-06
 Scope: inspect the starter, get a clean working build, identify real defects, produce an implementation plan.

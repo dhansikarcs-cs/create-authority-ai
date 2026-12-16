@@ -38,7 +38,7 @@ import {
 } from "@/components/ui";
 import { setAgentStatus } from "../actions";
 
-export const metadata: Metadata = { title: "Agent profile · VIGIL" };
+export const metadata: Metadata = { title: "Agent profile · Remit" };
 
 type AgentRow = {
   id: string;

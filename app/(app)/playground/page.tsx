@@ -4,7 +4,7 @@ import { ArrowRight, FlaskConical, ScanSearch, ShieldCheck } from "lucide-react"
 import { DemoVerifier } from "@/components/demo-verifier";
 import { PageHeader, Panel, SectionHeader } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Policy testing playground · VIGIL" };
+export const metadata: Metadata = { title: "Policy testing playground · Remit" };
 
 export default function PlaygroundPage() {
   return (

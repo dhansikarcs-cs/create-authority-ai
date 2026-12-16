@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "VIGIL — Continuous Authority for Autonomous AI",
+  title: "Remit — Every agent acts within its remit",
   description:
     "Manage agent permissions, monitor resource consumption, trace delegation, and enforce human-defined boundaries across autonomous AI systems.",
 };

@@ -29,9 +29,9 @@ import { SiteHeader } from "@/components/marketing/site-header";
 import { ModuleShowcase, WorkspacePreview } from "@/components/marketing/product-preview";
 
 export const metadata: Metadata = {
-  title: "VIGIL — Continuous Authority for Autonomous AI",
+  title: "Remit — Every agent acts within its remit",
   description:
-    "VIGIL helps organizations manage agent permissions, monitor resource consumption, trace delegation, and enforce human-defined boundaries across autonomous AI systems.",
+    "Remit helps organizations manage agent permissions, monitor resource consumption, trace delegation, and enforce human-defined boundaries across autonomous AI systems.",
 };
 
 const CAPABILITIES = [
@@ -62,7 +62,7 @@ const CAPABILITIES = [
   {
     icon: CircleDollarSign,
     title: "Financial authority",
-    text: "Record spend against the agent and the policy version that allowed it. No money is moved by VIGIL.",
+    text: "Record spend against the agent and the policy version that allowed it. No money is moved by Remit.",
     href: "/resources/financial",
   },
   {
@@ -98,7 +98,7 @@ const CAPABILITIES = [
 ];
 
 const FAMILY = [
-  { name: "VIGIL", role: "The unified authority intelligence platform", accent: true },
+  { name: "Remit", role: "The unified authority intelligence platform", accent: true },
   { name: "AuthorityCheck", role: "Authority verification and enforcement" },
   { name: "OPAL", role: "Authority lifecycle and delegation" },
   { name: "Resource Intelligence", role: "Compute, financial, token and tool consumption" },
@@ -239,7 +239,7 @@ export default function Home() {
               Your AI agents can act. Make sure they have the <span className="text-cyan-200">authority.</span>
             </h1>
             <p className="mt-6 max-w-xl text-[15px] leading-7 text-slate-400">
-              VIGIL gives organizations a unified way to manage agent permissions, monitor resource consumption, trace
+              Remit gives organizations a unified way to manage agent permissions, monitor resource consumption, trace
               delegation, and enforce human-defined boundaries across autonomous AI systems.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -303,7 +303,7 @@ export default function Home() {
               One control plane for authority and consumption.
             </h2>
             <p className="mt-4 text-sm leading-7 text-slate-400">
-              VIGIL connects identity, permission, resource use and evidence. Each module is a working surface in the
+              Remit connects identity, permission, resource use and evidence. Each module is a working surface in the
               authenticated workspace, not a marketing illustration.
             </p>
           </div>
@@ -452,7 +452,7 @@ export default function Home() {
                 Authority you can audit.
               </h2>
               <p className="mt-4 text-sm leading-7 text-slate-400">
-                VIGIL is designed around one rule: an AI system may propose, but a human-granted policy decides. Every
+                Remit is designed around one rule: an AI system may propose, but a human-granted policy decides. Every
                 safeguard below is enforced in code or in the database, not just described on this page.
               </p>
               <div className="mt-7 rounded-xl border border-amber-400/20 bg-amber-400/[0.04] p-4">
@@ -461,7 +461,7 @@ export default function Home() {
                   Enforcement boundary
                 </p>
                 <p className="mt-2 text-[11px] leading-5 text-amber-200/75">
-                  VIGIL enforces decisions for traffic submitted through the authenticated ingestion gateway and the
+                  Remit enforces decisions for traffic submitted through the authenticated ingestion gateway and the
                   verification console. It does not claim to block actions on platforms it is not connected to.
                 </p>
               </div>
@@ -518,10 +518,10 @@ export default function Home() {
               <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-300/20 bg-cyan-300/[0.09]">
                 <ShieldCheck className="h-4 w-4 text-cyan-200" />
               </span>
-              <span className="text-[13px] font-semibold tracking-[0.22em] text-white">VIGIL</span>
+              <span className="text-[13px] font-semibold tracking-[0.22em] text-white">REMIT</span>
             </div>
             <p className="mt-3 max-w-xs text-[11px] leading-5 text-slate-500">
-              The Unified Authority Intelligence System for autonomous AI.
+              Every agent acts within its remit.
             </p>
             <p className="mt-4 max-w-xs text-[10px] leading-4 text-slate-600">
               Research foundation: Human Authority in Evolving Autonomous AI Systems.
@@ -563,7 +563,7 @@ export default function Home() {
         </div>
         <div className="border-t border-white/[0.05]">
           <div className="mx-auto flex max-w-7xl flex-col justify-between gap-2 px-5 py-5 text-[10px] text-slate-600 sm:flex-row lg:px-8">
-            <p>© {new Date().getFullYear()} VIGIL. AuthorityCheck is the verification and enforcement capability within VIGIL.</p>
+            <p>© {new Date().getFullYear()} Remit. AuthorityCheck is the verification and enforcement capability within Remit.</p>
             <p className="flex items-center gap-1.5">
               <Network className="h-3 w-3" /> Built for organizations operating autonomous agents.
             </p>

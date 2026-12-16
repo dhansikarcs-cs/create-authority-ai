@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { EmptyState, PageHeader, Panel } from "@/components/ui";
 import { DelegationForm, type ParentOption } from "./delegation-form";
 
-export const metadata: Metadata = { title: "Create delegation · VIGIL" };
+export const metadata: Metadata = { title: "Create delegation · Remit" };
 
 export default async function NewDelegationPage({
   searchParams,

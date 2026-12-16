@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge, EmptyState, PageHeader, Panel, tdClass, thClass } from "@/components/ui";
 import { formatCompact, formatCurrency, formatDateTime, formatRelative, humanize } from "@/lib/app/format";
 
-export const metadata: Metadata = { title: "Audit & evidence · VIGIL" };
+export const metadata: Metadata = { title: "Audit & evidence · Remit" };
 
 type DecisionRow = {
   id: string;

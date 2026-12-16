@@ -5,7 +5,7 @@ import { requireWorkspace } from "@/lib/app/context";
 import { PageHeader, Panel } from "@/components/ui";
 import { NewAgentForm } from "./new-agent-form";
 
-export const metadata: Metadata = { title: "Register agent · VIGIL" };
+export const metadata: Metadata = { title: "Register agent · Remit" };
 
 export default async function NewAgentPage() {
   const context = await requireWorkspace();

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { EmptyState, PageHeader, Panel } from "@/components/ui";
 import { VerificationConsole, type VerifyAgent } from "./verification-console";
 
-export const metadata: Metadata = { title: "Manual check · VIGIL" };
+export const metadata: Metadata = { title: "Manual check · Remit" };
 
 type AgentRow = {
   id: string;
@@ -148,7 +148,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
             <Panel className="p-5">
               <h2 className="text-sm font-semibold text-white">Manual test vs. automatic monitoring</h2>
               <p className="mt-2 text-[11.5px] leading-5 text-slate-500">
-                This console records a one-off decision for testing. For real protection, connect your agent so every action is checked automatically through the VIGIL gateway before it runs.
+                This console records a one-off decision for testing. For real protection, connect your agent so every action is checked automatically through the Remit gateway before it runs.
               </p>
               <Link href="/integrations" className="mt-3 inline-flex text-[11px] font-medium text-cyan-200 hover:text-cyan-100">
                 Set up automatic monitoring →

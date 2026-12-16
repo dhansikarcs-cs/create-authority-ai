@@ -116,7 +116,7 @@ export function ApiKeyForm({ agents }: { agents: AgentOption[] }) {
             </button>
           </div>
           <p className="mt-2 text-[10.5px] leading-4 text-slate-500">
-            VIGIL stores only a SHA-256 hash and a short prefix. If you lose this value you must revoke the key and issue
+            Remit stores only a SHA-256 hash and a short prefix. If you lose this value you must revoke the key and issue
             another.
           </p>
         </div>

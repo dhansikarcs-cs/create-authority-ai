@@ -12,7 +12,9 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  if (process.env.AUTHORITYCHECK_DEMO_MODE !== "true") {
+  const demoEnabled =
+    process.env.REMIT_DEMO_MODE === "true" || process.env.AUTHORITYCHECK_DEMO_MODE === "true";
+  if (!demoEnabled) {
     return NextResponse.json({ error: "Demo verification is disabled." }, { status: 404 });
   }
   try {

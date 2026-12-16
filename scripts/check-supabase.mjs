@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Secret-safe Supabase connectivity check for VIGIL.
+ * Secret-safe Supabase connectivity check for Remit.
  *
  * Prints the project host and the *type* of each configured key (never the key
  * value) and probes Auth + REST to confirm the keys actually work.
@@ -55,7 +55,7 @@ const fail = (msg) => {
 };
 const pass = (msg) => console.log(`  ✔ ${msg}`);
 
-console.log("VIGIL · Supabase connectivity\n");
+console.log("Remit · Supabase connectivity\n");
 
 // --- Configuration shape -------------------------------------------------
 let host = "";

@@ -1,4 +1,4 @@
-# VIGIL redesign — implementation notes
+# Remit redesign — implementation notes
 
 ## What is preserved
 
@@ -9,7 +9,7 @@
 
 ## Positioning
 
-- **VIGIL** — *The Unified Authority Intelligence System* is the product shell
+- **Remit** — *The Unified Authority Intelligence System* is the product shell
   and information architecture.
 - **AuthorityCheck** — the deterministic verification/enforcement product inside it.
 - **OPAL** — lineage, delegation, narrowing, revocation, expiry and versioning.

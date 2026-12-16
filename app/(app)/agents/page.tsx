@@ -20,7 +20,7 @@ import {
   type Tone,
 } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Agent fleet · VIGIL" };
+export const metadata: Metadata = { title: "Agent fleet · Remit" };
 
 const AUTHORITY_TONE: Record<string, Tone> = {
   valid: "success",
@@ -264,7 +264,7 @@ export default async function AgentsPage({
       </Panel>
 
       <p className="text-[11px] leading-5 text-slate-600">
-        Usage is observed telemetry recorded through the VIGIL gateway, aggregated over the last 30 days. Agents with no
+        Usage is observed telemetry recorded through the Remit gateway, aggregated over the last 30 days. Agents with no
         telemetry show zero usage — absence of data is not evidence of inactivity.{" "}
         <Link href="/integrations" className="text-cyan-200 hover:text-cyan-100">
           Connect a source
