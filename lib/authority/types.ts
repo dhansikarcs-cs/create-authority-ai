@@ -77,6 +77,23 @@ export type VerificationCode =
 
 export type RiskLevel = "simple" | "complex";
 
+/**
+ * Operator/agent preference profile. Preferences are applied only AFTER every
+ * hard check passes. They may tighten controls, but can never grant authority,
+ * widen scope, raise a ceiling, or skip policy/ethics evaluation.
+ */
+export interface AgentPreference {
+  /** Ask the operator to approve every complex action, even low-value ones. */
+  requireApprovalForComplex?: boolean;
+  /** Raise a review alert even for simple, in-scope actions. */
+  notifyOnSimple?: boolean;
+  /**
+   * Optional softer ceiling for automatic execution. Values above the policy
+   * ceiling are clamped to it, and amounts above this preference require approval.
+   */
+  maxAutoAmount?: number;
+}
+
 export interface VerificationResult {
   allowed: boolean;
   code: VerificationCode;
@@ -88,4 +105,10 @@ export interface VerificationResult {
   risk?: RiskLevel;
   /** Why the action was classified as complex. */
   riskReasons?: string[];
+  /** True when a valid preference profile changed the outcome. */
+  preferenceApplied?: boolean;
+  /** Human-readable record of which preferences were applied. */
+  preferenceNotes?: string[];
+  /** True when a simple allowed action should still raise a review alert. */
+  notify?: boolean;
 }

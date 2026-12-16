@@ -151,7 +151,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const agentLookup = await admin
     .from("agents")
-    .select("id, external_id, display_name, status, is_demo")
+    .select("id, external_id, display_name, status, is_demo, preferences")
     .eq("workspace_id", keyRow.workspace_id)
     .eq("id", keyRow.agent_id)
     .maybeSingle();
@@ -159,11 +159,37 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return deny(503, "AUTH_UNAVAILABLE", "The gateway could not resolve the agent right now. Try again.");
   }
   const agent = agentLookup.data as
-    | { id: string; external_id: string; display_name: string; status: string; is_demo: boolean }
+    | {
+        id: string;
+        external_id: string;
+        display_name: string;
+        status: string;
+        is_demo: boolean;
+        preferences?: Record<string, unknown> | null;
+      }
     | null;
   if (!agent) {
     return deny(401, "UNAUTHENTICATED", "The agent bound to this key no longer exists.");
   }
+
+  // Preferences are untrusted JSON. Parse defensively; a bad profile is ignored.
+  const rawPreferences = agent.preferences;
+  const parsedPreferences =
+    rawPreferences && typeof rawPreferences === "object" && !Array.isArray(rawPreferences)
+      ? (rawPreferences as Record<string, unknown>)
+      : null;
+  const preferences = parsedPreferences
+    ? {
+        requireApprovalForComplex: parsedPreferences.requireApprovalForComplex === true,
+        notifyOnSimple: parsedPreferences.notifyOnSimple === true,
+        maxAutoAmount:
+          typeof parsedPreferences.maxAutoAmount === "number" &&
+          Number.isFinite(parsedPreferences.maxAutoAmount) &&
+          parsedPreferences.maxAutoAmount >= 0
+            ? parsedPreferences.maxAutoAmount
+            : undefined,
+      }
+    : null;
 
   let body: unknown;
   try {
@@ -223,6 +249,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         ancestors: authority.ancestors,
         usage: authority.usage,
         ancestorUsage: authority.ancestorUsage,
+        preferences,
       },
     );
   }
@@ -282,6 +309,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         computeSeconds,
         usage: authority.usage,
         ancestorUsage: authority.ancestorUsage,
+        risk: result.risk ?? "simple",
+        risk_reasons: result.riskReasons ?? [],
+        preference_applied: result.preferenceApplied ?? false,
+        preference_notes: result.preferenceNotes ?? [],
+        approved_request_id: approvedRequestId,
       },
       is_demo: false,
     })
@@ -388,6 +420,35 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (alertWrite.error && !isMissingSchema(alertWrite.error)) {
       console.error("gateway review-alert write failed", alertWrite.error.message);
     }
+  } else if (result.notify) {
+    // Preference-only notification for a simple, in-scope action. The hard
+    // checks already passed; this alert is informational, not a denial.
+    const alertWrite = await admin.from("alerts").insert({
+      workspace_id: keyRow.workspace_id,
+      agent_id: agent.id,
+      policy_id: authority.policyRowId,
+      source_event_id: eventId,
+      severity: "low",
+      category: "policy",
+      title: `Preference notice: ${event.action} by ${agent.display_name}`,
+      description: `Allowed simple action. ${result.reason}`,
+      status: "open",
+      metadata: {
+        code: result.code,
+        event_type: event.event_type,
+        action: event.action,
+        resource: event.resource,
+        response_mode: "alert_only",
+        risk: result.risk,
+        preference_applied: result.preferenceApplied ?? false,
+        preference_notes: result.preferenceNotes ?? [],
+        demo: agent.is_demo,
+      },
+      is_demo: false,
+    });
+    if (alertWrite.error && !isMissingSchema(alertWrite.error)) {
+      console.error("gateway preference-notice write failed", alertWrite.error.message);
+    }
   }
 
   // Create an approval request record for approval-required blocks (0003 schema).
@@ -431,7 +492,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     reason: result.reason,
     risk: result.risk ?? "simple",
     risk_reasons: result.riskReasons ?? [],
-    response_mode: !result.allowed ? (result.code === "APPROVAL_REQUIRED" ? "approval_required_block" : "block_and_alert") : result.risk === "complex" ? "alert_only" : "allow",
+    preference_applied: result.preferenceApplied ?? false,
+    preference_notes: result.preferenceNotes ?? [],
+    response_mode: !result.allowed ? (result.code === "APPROVAL_REQUIRED" ? "approval_required_block" : "block_and_alert") : result.risk === "complex" || result.notify ? "alert_only" : "allow",
     agent: { external_id: agent.external_id, display_name: agent.display_name },
     decision: {
       policy_id: result.policyId,

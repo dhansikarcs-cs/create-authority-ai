@@ -36,7 +36,7 @@ import {
   thClass,
   type Tone,
 } from "@/components/ui";
-import { setAgentStatus } from "../actions";
+import { saveAgentPreferences, setAgentStatus } from "../actions";
 
 export const metadata: Metadata = { title: "Agent profile · Remit" };
 
@@ -181,6 +181,14 @@ export default async function AgentDetailPage({ params }: { params: Promise<{ id
 
   const agent = (agentData as AgentRow | null) ?? null;
   if (!agent) notFound();
+
+  const pref = (agent.preferences ?? {}) as Record<string, unknown>;
+  const requireApprovalForComplex = pref.requireApprovalForComplex === true;
+  const notifyOnSimple = pref.notifyOnSimple === true;
+  const maxAutoAmount =
+    typeof pref.maxAutoAmount === "number" && Number.isFinite(pref.maxAutoAmount) && pref.maxAutoAmount >= 0
+      ? pref.maxAutoAmount
+      : null;
 
   const [policyRes, incomingRes, childrenRes, alertsRes, decisionsRes, eventsRes] = await Promise.all([
     supabase
@@ -714,6 +722,67 @@ export default async function AgentDetailPage({ params }: { params: Promise<{ id
               <GitBranch className="h-3.5 w-3.5" />
               Create delegation
             </Link>
+          </Panel>
+
+          <Panel className="p-5">
+            <SectionHeader
+              title="Human preferences"
+              description="Applied only after authority, policy and budget checks pass. Preferences can tighten controls; they never grant authority or skip a check."
+            />
+            <form action={saveAgentPreferences} className="mt-4 space-y-3">
+              <input type="hidden" name="agentId" value={agent.id} />
+              <label className="flex items-start gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.015] p-3">
+                <input
+                  type="checkbox"
+                  name="requireApprovalForComplex"
+                  defaultChecked={requireApprovalForComplex}
+                  disabled={!context.isAdmin}
+                  className="mt-0.5 h-3.5 w-3.5 accent-cyan-300"
+                />
+                <span>
+                  <span className="block text-[12px] font-medium text-slate-200">Require approval for complex actions</span>
+                  <span className="mt-0.5 block text-[10.5px] leading-4 text-slate-500">
+                    Even low-value complex actions wait for a human decision.
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-start gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.015] p-3">
+                <input
+                  type="checkbox"
+                  name="notifyOnSimple"
+                  defaultChecked={notifyOnSimple}
+                  disabled={!context.isAdmin}
+                  className="mt-0.5 h-3.5 w-3.5 accent-cyan-300"
+                />
+                <span>
+                  <span className="block text-[12px] font-medium text-slate-200">Notify me on simple actions</span>
+                  <span className="mt-0.5 block text-[10.5px] leading-4 text-slate-500">
+                    Allowed simple actions still raise an informational alert.
+                  </span>
+                </span>
+              </label>
+              <label className="block rounded-lg border border-white/[0.06] bg-white/[0.015] p-3">
+                <span className="block text-[12px] font-medium text-slate-200">Automatic execution ceiling</span>
+                <span className="mt-0.5 block text-[10.5px] leading-4 text-slate-500">
+                  Optional softer limit. Never raises the authority ceiling; above it needs approval.
+                </span>
+                <input
+                  type="number"
+                  name="maxAutoAmount"
+                  min="0"
+                  step="any"
+                  defaultValue={maxAutoAmount ?? ""}
+                  disabled={!context.isAdmin}
+                  placeholder="No preference"
+                  className="mt-2 w-full rounded-md border border-white/10 bg-black/20 px-2.5 py-1.5 text-[12px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-300/40 focus:outline-none"
+                />
+              </label>
+              {context.isAdmin ? (
+                <button type="submit" className="btn btn-secondary w-full">
+                  Save preferences
+                </button>
+              ) : null}
+            </form>
           </Panel>
 
           <Panel className="p-5">

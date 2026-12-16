@@ -1,5 +1,6 @@
 import type {
   ActionRequest,
+  AgentPreference,
   AgentStatus,
   AuthorityAction,
   AuthorityPolicy,
@@ -72,6 +73,8 @@ export interface VerificationContext {
    * whole delegated subtree rather than only the leaf agent's own events.
    */
   ancestorUsage?: Record<string, AuthorityUsage>;
+  /** Per-agent/per-user preferences. Never consulted until hard checks pass. */
+  preferences?: AgentPreference | null;
 }
 
 function parseTime(value: unknown): number | null {
@@ -368,22 +371,61 @@ export function verifyAuthority(
   const budgetDenial = checkBudgets(policy, request, context.usage, `Authority "${policy.name || policy.id}"`);
   if (budgetDenial) return deny(budgetDenial.code, budgetDenial.reason);
 
+  // --- Preferences ---------------------------------------------------------
+  // Every hard gate above has passed. Preferences are consulted ONLY here.
+  // They may tighten controls or add notifications; they can never grant
+  // authority, widen scope, raise a ceiling or skip an evaluation.
+  const rawPrefs = context.preferences;
+  const prefs: AgentPreference = rawPrefs && typeof rawPrefs === "object" ? rawPrefs : {};
+  const preferenceNotes: string[] = [];
+
+  const policyCeiling =
+    typeof policy.maxAmount === "number" && Number.isFinite(policy.maxAmount) && policy.maxAmount >= 0
+      ? policy.maxAmount
+      : null;
+  const prefCeiling =
+    typeof prefs.maxAutoAmount === "number" &&
+    Number.isFinite(prefs.maxAutoAmount) &&
+    prefs.maxAutoAmount >= 0
+      ? policyCeiling === null
+        ? prefs.maxAutoAmount
+        : Math.min(prefs.maxAutoAmount, policyCeiling)
+      : null;
+
   const amount = typeof request.amount === "number" ? request.amount : null;
-  const limit = typeof policy.maxAmount === "number" ? policy.maxAmount : typeof policy.budgetAmount === "number" ? policy.budgetAmount : null;
+  const limit = policyCeiling ?? (typeof policy.budgetAmount === "number" ? policy.budgetAmount : null);
   // High value is measured against the granted ceiling when one exists.
   // The absolute fallback only applies to policies without an explicit limit.
   const highValue =
     amount !== null &&
     (limit !== null && limit > 0 ? amount >= limit * 0.8 : amount >= 5000);
   const irreversible = /(delete|export|transfer|wire|send_external|publish|deploy|grant_access|revoke_access|approve_admin|drop|destroy)/i.test(String(request.action));
-  const needsApproval = riskInfo.risk === "complex" && (highValue || irreversible);
+
+  const preferenceLimitExceeded = prefCeiling !== null && amount !== null && amount > prefCeiling;
+  if (preferenceLimitExceeded) {
+    preferenceNotes.push(`amount is above the operator's automatic-execution ceiling of ${prefCeiling}`);
+  }
+  const preferApproval = prefs.requireApprovalForComplex === true;
+  if (preferApproval && riskInfo.risk === "complex") {
+    preferenceNotes.push("operator requires approval for every complex action");
+  }
+  const notify = prefs.notifyOnSimple === true && riskInfo.risk === "simple";
+  if (notify) preferenceNotes.push("operator requested a notification for simple actions");
+
+  const preferenceApplied = preferenceNotes.length > 0;
+  const needsApproval =
+    (riskInfo.risk === "complex" && (highValue || irreversible || preferApproval)) ||
+    preferenceLimitExceeded;
 
   if (needsApproval) {
     return {
       ...base,
       allowed: false,
       code: "APPROVAL_REQUIRED",
-      reason: `Complex/high-risk action requires human approval before execution. Authority/policy were evaluated; preference alone is not sufficient.${riskInfo.riskReasons.length ? ` Signals: ${riskInfo.riskReasons.join(", ")}.` : ""}`,
+      reason: `Complex/high-risk action requires human approval before execution. Authority/policy were evaluated; preference alone is not sufficient.${riskInfo.riskReasons.length ? ` Signals: ${riskInfo.riskReasons.join(", ")}.` : ""}${preferenceNotes.length ? ` Preferences: ${preferenceNotes.join("; ")}.` : ""}`,
+      preferenceApplied,
+      preferenceNotes,
+      notify: false,
       ...riskInfo,
     };
   }
@@ -392,12 +434,16 @@ export function verifyAuthority(
     riskInfo.risk === "complex"
       ? " Complex action: authority and policy boundaries were fully evaluated (preference alone is not sufficient)."
       : " Simple in-scope action.";
+  const preferenceNote = preferenceApplied ? ` Preferences applied: ${preferenceNotes.join("; ")}.` : "";
 
   return {
     ...base,
     allowed: true,
     code: "AUTHORIZED",
-    reason: `The action is within the current human-granted authority.${complexNote}`,
+    reason: `The action is within the current human-granted authority.${complexNote}${preferenceNote}`,
+    preferenceApplied,
+    preferenceNotes,
+    notify,
     ...riskInfo,
   };
 }

@@ -255,3 +255,66 @@ test("enforces the parent budget on delegated actions", () => {
   );
   assert.equal(result.code, "RESOURCE_BUDGET_EXCEEDED");
 });
+
+// --- Preferences: applied only after the hard gates ------------------------
+
+test("preference cannot authorize an out-of-scope action", () => {
+  const result = run(
+    makeRequest({ action: "update_vendor", resource: "invoices" }),
+    makePolicy(),
+    { preferences: { requireApprovalForComplex: false, maxAutoAmount: 1_000_000 } },
+  );
+  assert.equal(result.code, "ACTION_OUT_OF_SCOPE");
+});
+
+test("preference cannot authorize an expired or revoked authority", () => {
+  const prefs = { maxAutoAmount: 1_000_000, requireApprovalForComplex: false };
+  assert.equal(run(makeRequest(), makePolicy({ expiresAt: PAST }), { preferences: prefs }).code, "AUTHORITY_EXPIRED");
+  assert.equal(
+    run(makeRequest(), makePolicy({ revokedAt: NOW.toISOString() }), { preferences: prefs }).code,
+    "AUTHORITY_REVOKED",
+  );
+});
+
+test("preference cannot raise the policy ceiling", () => {
+  const result = run(makeRequest({ amount: 60000 }), makePolicy(), {
+    preferences: { maxAutoAmount: 1_000_000 },
+  });
+  assert.equal(result.code, "AMOUNT_EXCEEDED");
+});
+
+test("preference can tighten a simple action by requiring a notification", () => {
+  const result = run(makeRequest({ action: "read_invoice", resource: "invoices", amount: 100 }), makePolicy(), {
+    preferences: { notifyOnSimple: true },
+  });
+  assert.equal(result.allowed, true);
+  assert.equal(result.notify, true);
+  assert.equal(result.preferenceApplied, true);
+});
+
+test("preference adds a notification without changing an allowed simple decision", () => {
+  const base = run(makeRequest({ action: "read_invoice", resource: "invoices", amount: 100 }));
+  assert.equal(base.allowed, true);
+  const tightened = run(makeRequest({ action: "read_invoice", resource: "invoices", amount: 100 }), makePolicy(), {
+    preferences: { requireApprovalForComplex: true, notifyOnSimple: true },
+  });
+  assert.equal(tightened.code, "AUTHORIZED");
+  assert.equal(tightened.preferenceApplied, true);
+});
+
+test("preference ceiling below the policy ceiling requires approval, never a silent allow", () => {
+  const result = run(makeRequest({ amount: 40000 }), makePolicy(), {
+    preferences: { maxAutoAmount: 1000 },
+  });
+  assert.equal(result.code, "APPROVAL_REQUIRED");
+  assert.equal(result.allowed, false);
+  assert.equal(result.preferenceApplied, true);
+});
+
+test("preference ceiling is clamped to the policy ceiling", () => {
+  const result = run(makeRequest({ amount: 45000 }), makePolicy(), {
+    preferences: { maxAutoAmount: 999999 },
+  });
+  assert.equal(result.code, "APPROVAL_REQUIRED");
+  assert.equal(result.preferenceApplied, false);
+});

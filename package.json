@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test lib/authority/engine.test.ts",
+    "test": "node --test lib/authority/engine.test.ts lib/app/monitoring.test.ts",
     "check:supabase": "node scripts/check-supabase.mjs",
     "verify:schema": "node scripts/verify-schema.mjs",
     "allow": "node scripts/allow-email.mjs"

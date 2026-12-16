@@ -85,3 +85,33 @@ export async function setAgentStatus(formData: FormData): Promise<void> {
   revalidatePath(`/agents/${agentId}`);
   revalidatePath("/overview");
 }
+
+export async function saveAgentPreferences(formData: FormData): Promise<void> {
+  const context = await getWorkspaceContext();
+  if (!context?.isAdmin) redirect("/agents");
+
+  const agentId = readString(formData, "agentId");
+  if (!UUID_PATTERN.test(agentId)) return;
+
+  const rawAmount = readString(formData, "maxAutoAmount");
+  const amount = rawAmount === "" ? null : Number(rawAmount);
+  const maxAutoAmount =
+    amount !== null && Number.isFinite(amount) && amount >= 0 ? amount : null;
+
+  const preferences = {
+    requireApprovalForComplex: formData.get("requireApprovalForComplex") === "on",
+    notifyOnSimple: formData.get("notifyOnSimple") === "on",
+    maxAutoAmount,
+  };
+
+  const supabase = await createClient();
+  await supabase
+    .from("agents")
+    .update({ preferences, updated_at: new Date().toISOString() })
+    .eq("workspace_id", context.workspace.id)
+    .eq("id", agentId);
+
+  revalidatePath(`/agents/${agentId}`);
+  revalidatePath("/agents");
+  revalidatePath("/overview");
+}

@@ -17,11 +17,13 @@ export type CombinedStatus = {
 export function combineSignals(signals: MonitorSignal[]): CombinedStatus {
   const bad = signals.filter((s) => !s.ok);
   if (signals.length === 0) return { label: "no-data", tone: "muted", headline: "No monitoring signals yet" };
+  const noun = `check${bad.length === 1 ? "" : "s"}`;
+  const verb = bad.length === 1 ? "needs" : "need";
   if (bad.some((s) => s.tone === "danger")) {
-    return { label: "blocked", tone: "danger", headline: `${bad.length} check${bad.length === 1 ? "" : "s"} need action` };
+    return { label: "blocked", tone: "danger", headline: `${bad.length} ${noun} ${verb} action` };
   }
   if (bad.length > 0) {
-    return { label: "attention", tone: "warning", headline: `${bad.length} check${bad.length === 1 ? "" : "s"} need attention` };
+    return { label: "attention", tone: "warning", headline: `${bad.length} ${noun} ${verb} attention` };
   }
   return { label: "healthy", tone: "success", headline: "All checks within bounds" };
 }
