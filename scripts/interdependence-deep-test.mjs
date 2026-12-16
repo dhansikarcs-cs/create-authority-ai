@@ -171,7 +171,7 @@ async function send(label, body, expected, extra = {}) {
   const pass = res.status === expected.status && (!expected.code || j.code === expected.code) &&
     Object.entries(extra).every(([k, v]) => j[k] === v);
   // Supabase REST can lag a write by a moment; give the evidence a short settle.
-  await new Promise((resolve) => setTimeout(resolve, 900));
+  await new Promise((resolve) => setTimeout(resolve, 3000));
   const s = await status();
   console.log(`\n${label}`);
   console.log(`  http=${res.status} code=${j.code} mode=${j.response_mode} risk=${j.risk} pref=${j.preference_applied}`);
@@ -228,7 +228,7 @@ try {
     query: `?id=eq.${policy.id}`,
     body: { budget_amount: 100000 },
   });
-  await new Promise((resolve) => setTimeout(resolve, 900));
+  await new Promise((resolve) => setTimeout(resolve, 3000));
   const afterReset = await status();
   results.push(assertion("clearing budget pressure returns combined status to healthy", afterReset.label === "healthy"));
 
