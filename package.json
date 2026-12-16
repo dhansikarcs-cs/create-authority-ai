@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --test lib/authority/engine.test.ts lib/app/monitoring.test.ts",
+    "test:live:interdependence": "node scripts/interdependence-deep-test.mjs",
     "check:supabase": "node scripts/check-supabase.mjs",
     "verify:schema": "node scripts/verify-schema.mjs",
     "allow": "node scripts/allow-email.mjs"

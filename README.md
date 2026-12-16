@@ -76,13 +76,17 @@ Open http://localhost:3000, create an account, and you land in guided workspace 
 ```powershell
 npm.cmd run typecheck
 npm.cmd run lint
-npm.cmd test          # deterministic engine: 26 assertions
+npm.cmd test          # 46 deterministic engine + monitoring assertions
 npm.cmd run build
 npm.cmd run check:supabase
 npm.cmd run verify:schema
 ```
 
 `verify:schema` creates two throwaway users, proves cross-tenant isolation, then deletes them.
+
+### Live interdependence test
+
+`npm.cmd run test:live:interdependence` creates a temporary agent in **Acme Ops (Simulated)**, changes one signal at a time against the deployed gateway, and checks that the decision **and** the combined status react. It verifies that preferences can tighten controls (notify, require approval, softer ceiling) but cannot grant authority, widen scope, raise ceilings, or override revocation. The temporary agent and key are deleted at the end. It needs `.env.local` with `SUPABASE_SERVICE_ROLE_KEY` and hits the live Vercel gateway, so never run it against a real workspace.
 
 ## Gateway contract
 
