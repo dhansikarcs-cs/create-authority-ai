@@ -1,4 +1,4 @@
-# CREATE redesign — implementation notes
+# VIGIL redesign — implementation notes
 
 ## What is preserved
 
@@ -9,7 +9,7 @@
 
 ## Positioning
 
-- **CREATE** — *The Unified Authority Intelligence System* is the product shell
+- **VIGIL** — *The Unified Authority Intelligence System* is the product shell
   and information architecture.
 - **AuthorityCheck** — the deterministic verification/enforcement product inside it.
 - **OPAL** — lineage, delegation, narrowing, revocation, expiry and versioning.

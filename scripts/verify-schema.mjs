@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AuthorityCheck · schema + tenant-isolation verification.
+ * VIGIL · schema + tenant-isolation verification.
  *
  * Creates two throwaway users (which triggers workspace bootstrap), then proves:
  *   - every expected table exists
@@ -119,7 +119,7 @@ const accounts = [
 const created = [];
 
 try {
-  console.log("AuthorityCheck · schema + isolation verification\n");
+  console.log("VIGIL · schema + isolation verification\n");
 
   console.log("Tables");
   for (const table of TABLES) {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Sign in · CREATE" };
+export const metadata: Metadata = { title: "Sign in · VIGIL" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const params = await searchParams;
@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <ShieldCheck className="h-5 w-5 text-cyan-200" />
             </span>
             <div>
-              <p className="text-sm font-semibold tracking-[0.18em] text-white">CREATE</p>
+              <p className="text-sm font-semibold tracking-[0.18em] text-white">VIGIL</p>
               <p className="text-[10px] tracking-[.16em] text-slate-500">UNIFIED AUTHORITY INTELLIGENCE</p>
             </div>
           </div>

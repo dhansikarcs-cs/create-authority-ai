@@ -24,7 +24,7 @@ import {
 import { formatCompact, formatCurrency, formatRelative } from "@/lib/app/format";
 import { Badge, DemoBadge, EmptyState, PageHeader, Panel, ProgressBar, tdClass, thClass, type Tone } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Resources · CREATE" };
+export const metadata: Metadata = { title: "Resources · VIGIL" };
 
 const WINDOW_DAYS = 30;
 
@@ -84,7 +84,7 @@ export default async function ResourcesPage() {
           <EmptyState
             icon={Gauge}
             title="No resource telemetry recorded yet"
-            description="Usage appears here after an agent submits events through the CREATE gateway. Nothing is estimated or invented — an empty panel means no events were received."
+            description="Usage appears here after an agent submits events through the VIGIL gateway. Nothing is estimated or invented — an empty panel means no events were received."
             action={
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Link href="/settings" className="btn btn-primary">

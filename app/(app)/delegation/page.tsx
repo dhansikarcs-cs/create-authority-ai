@@ -8,7 +8,7 @@ import { Badge, EmptyState, PageHeader, Panel, SectionHeader, StatusBadge, tdCla
 import { ConfirmButton } from "@/components/confirm-button";
 import { revokeDelegation } from "./actions";
 
-export const metadata: Metadata = { title: "Delegation graph · CREATE" };
+export const metadata: Metadata = { title: "Delegation graph · VIGIL" };
 
 type AgentRow = {
   id: string;

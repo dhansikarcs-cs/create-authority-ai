@@ -662,7 +662,7 @@ export async function seedDemoWorkspace(
       category: "evidence",
       title: "Demo authority is due for human revalidation",
       description:
-        "The invoice operations authority was amended once. This demo alert illustrates how CREATE surfaces reassessment without ever renewing authority on its own.",
+        "The invoice operations authority was amended once. This demo alert illustrates how VIGIL surfaces reassessment without ever renewing authority on its own.",
       status: "open",
       metadata: { demo: true },
       is_demo: true,

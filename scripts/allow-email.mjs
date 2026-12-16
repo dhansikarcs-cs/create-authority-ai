@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AuthorityCheck · beta allowlist manager (service role, server-side only).
+ * VIGIL · beta allowlist manager (service role, server-side only).
  *
  * Adds an email to the invite-only beta allowlist so it can register.
  *

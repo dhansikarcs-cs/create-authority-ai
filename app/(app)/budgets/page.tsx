@@ -30,7 +30,7 @@ import {
 } from "@/components/ui";
 import type { AuthorityUsage } from "@/lib/authority/types";
 
-export const metadata: Metadata = { title: "Budgets & limits · CREATE" };
+export const metadata: Metadata = { title: "Budgets & limits · VIGIL" };
 
 const WINDOW_DAYS = 30;
 

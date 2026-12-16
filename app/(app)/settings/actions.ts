@@ -77,7 +77,7 @@ export async function createApiKey(_prev: FormState, formData: FormData): Promis
     return { error: "This agent is revoked. Reactivate it before issuing a key." };
   }
 
-  const secret = `create_${randomBytes(24).toString("base64url")}`;
+  const secret = `vigil_${randomBytes(24).toString("base64url")}`;
   const keyPrefix = secret.slice(0, 13);
   const { data, error } = await supabase
     .from("api_keys")

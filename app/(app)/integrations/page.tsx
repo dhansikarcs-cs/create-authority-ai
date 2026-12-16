@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatRelative } from "@/lib/app/format";
 import { Badge, EmptyState, PageHeader, Panel, SectionHeader, tdClass, thClass, type Tone } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Connect agent · CREATE" };
+export const metadata: Metadata = { title: "Connect agent · VIGIL" };
 
 type SourceRow = {
   key: string;
@@ -32,7 +32,7 @@ type SourceRow = {
 const SOURCES: SourceRow[] = [
   {
     key: "gateway",
-    name: "CREATE ingestion gateway",
+    name: "VIGIL ingestion gateway",
     category: "Telemetry",
     status: "available",
     description: "Your agent runtime reports every action and resource event automatically with a hashed key.",
@@ -63,7 +63,7 @@ const SOURCES: SourceRow[] = [
     category: "Direct pull",
     status: "locked",
     description: "OpenAI, Anthropic, Google and other model billing APIs.",
-    detail: "Not implemented. CREATE does not pull provider usage or pretend a connection exists.",
+    detail: "Not implemented. VIGIL does not pull provider usage or pretend a connection exists.",
     icon: Plug,
   },
   {
@@ -82,7 +82,7 @@ const SOURCES: SourceRow[] = [
     status: "locked",
     description: "Stripe, bank or ERP execution.",
     detail:
-      "Not implemented. CREATE decides and records authority; it never moves real money.",
+      "Not implemented. VIGIL decides and records authority; it never moves real money.",
     icon: CircleSlash,
   },
 ];
@@ -92,16 +92,16 @@ const SOURCE_TONE: Record<SourceRow["status"], Tone> = {
   locked: "muted",
 };
 
-const PYTHON_SDK = `# create_guard.py — drop-in automatic monitoring (Python)
+const PYTHON_SDK = `# vigil_guard.py — drop-in automatic monitoring (Python)
 import os, requests
 
-CREATE_URL = os.environ["CREATE_URL"]            # e.g. https://your-create-host
-CREATE_KEY = os.environ["CREATE_AGENT_KEY"]      # create_... (shown once in Settings)
+VIGIL_URL = os.environ["VIGIL_URL"]            # e.g. https://your-vigil-host
+VIGIL_KEY = os.environ["VIGIL_AGENT_KEY"]      # vigil_... (shown once in Settings)
 
-class CreateGuard:
+class VigilGuard:
     def __init__(self, agent_external_id: str):
         self.agent = agent_external_id
-        self.h = {"Authorization": f"Bearer {CREATE_KEY}", "Content-Type": "application/json"}
+        self.h = {"Authorization": f"Bearer {VIGIL_KEY}", "Content-Type": "application/json"}
 
     def check(self, action: str, resource: str, *, amount=None, tokens_in=0, tokens_out=0,
               tool_name=None, data_resource=None, data_operation=None, event_type="tool_call"):
@@ -121,14 +121,14 @@ class CreateGuard:
         }
         # remove None values
         body = {k: v for k, v in body.items() if v is not None}
-        r = requests.post(f"{CREATE_URL}/api/v1/events", headers=self.h, json=body, timeout=10)
+        r = requests.post(f"{VIGIL_URL}/api/v1/events", headers=self.h, json=body, timeout=10)
         decision = r.json()
         if not decision.get("allowed", False):
-            raise PermissionError(f"CREATE denied {action} on {resource}: {decision.get('reason')}")
+            raise PermissionError(f"VIGIL denied {action} on {resource}: {decision.get('reason')}")
         return decision  # allowed + recorded (authority continuity evidence)
 
 # Usage inside your agent:
-guard = CreateGuard(agent_external_id="invoice-agent")  # must match the registered agent
+guard = VigilGuard(agent_external_id="invoice-agent")  # must match the registered agent
 
 # Before the agent does something sensitive, it is checked automatically:
 guard.check("prepare_payment", "payments", amount=2500, event_type="financial")
@@ -137,22 +137,22 @@ guard.check("prepare_payment", "payments", amount=2500, event_type="financial")
 guard.check("read_invoice", "invoices", tool_name="erp.lookup", event_type="tool_call",
             tokens_in=1840, tokens_out=320)`;
 
-const NODE_SDK = `// create-guard.mjs — drop-in automatic monitoring (Node)
-const CREATE_URL = process.env.CREATE_URL;        // e.g. https://your-create-host
-const CREATE_KEY = process.env.CREATE_AGENT_KEY;  // create_...
+const NODE_SDK = `// vigil-guard.mjs — drop-in automatic monitoring (Node)
+const VIGIL_URL = process.env.VIGIL_URL;        // e.g. https://your-vigil-host
+const VIGIL_KEY = process.env.VIGIL_AGENT_KEY;  // vigil_...
 
 export async function createCheck({ agent, action, resource, amount, input_tokens, output_tokens,
   tool_name, data_resource, data_operation, event_type = "tool_call" }) {
   const body = { agent, action, resource, event_type, source: "observed",
     amount, input_tokens, output_tokens, tool_name, data_resource, data_operation };
   for (const k of Object.keys(body)) if (body[k] == null) delete body[k];
-  const r = await fetch(\`\${CREATE_URL}/api/v1/events\`, {
+  const r = await fetch(\`\${VIGIL_URL}/api/v1/events\`, {
     method: "POST",
-    headers: { Authorization: \`Bearer \${CREATE_KEY}\`, "Content-Type": "application/json" },
+    headers: { Authorization: \`Bearer \${VIGIL_KEY}\`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   const decision = await r.json();
-  if (!decision.allowed) throw new Error(\`CREATE denied \${action}: \${decision.reason}\`);
+  if (!decision.allowed) throw new Error(\`VIGIL denied \${action}: \${decision.reason}\`);
   return decision; // allowed + recorded
 }
 
@@ -203,7 +203,7 @@ export default async function IntegrationsPage() {
         : {
             label: "Not connected — automatic monitoring is off",
             tone: "warning",
-            detail: "Issue an agent key and add the guard SDK to your agent runtime. Until then, CREATE can only do manual checks.",
+            detail: "Issue an agent key and add the guard SDK to your agent runtime. Until then, VIGIL can only do manual checks.",
           };
 
   return (
@@ -211,7 +211,7 @@ export default async function IntegrationsPage() {
       <PageHeader
         eyebrow="Configuration"
         title="Connect an agent for automatic monitoring"
-        description="This is how CREATE monitors an agent continuously. Your agent reports every action through the gateway; CREATE evaluates policy, ethics boundaries and authority continuity, then records the verdict. No manual pasting."
+        description="This is how VIGIL monitors an agent continuously. Your agent reports every action through the gateway; VIGIL evaluates policy, ethics boundaries and authority continuity, then records the verdict. No manual pasting."
         actions={
           <Link href="/settings" className="btn btn-primary">
             <KeyRound className="h-3.5 w-3.5" />
@@ -306,7 +306,7 @@ export default async function IntegrationsPage() {
         <Panel className="p-5">
           <SectionHeader
             title="Response modes (automatic)"
-            description="CREATE doesn't just log — it responds. The mode depends on the decision."
+            description="VIGIL doesn't just log — it responds. The mode depends on the decision."
           />
           <div className="mt-4 space-y-3">
             <div className="rounded-lg border border-rose-400/20 bg-rose-400/[0.04] p-3">
@@ -315,7 +315,7 @@ export default async function IntegrationsPage() {
             </div>
             <div className="rounded-lg border border-amber-400/20 bg-amber-400/[0.04] p-3">
               <p className="text-[11.5px] font-medium text-amber-100">Alert only (allowed, needs review)</p>
-              <p className="mt-1 text-[10.5px] leading-4 text-slate-400">When an action is allowed but complex/high-risk (sensitive/high-value), it proceeds but CREATE raises a review alert so a human can see it. Preference never overrides authority/policy.</p>
+              <p className="mt-1 text-[10.5px] leading-4 text-slate-400">When an action is allowed but complex/high-risk (sensitive/high-value), it proceeds but VIGIL raises a review alert so a human can see it. Preference never overrides authority/policy.</p>
             </div>
             <div className="rounded-lg border border-emerald-400/20 bg-emerald-400/[0.04] p-3">
               <p className="text-[11.5px] font-medium text-emerald-100">Allow (simple, in-scope)</p>
@@ -332,11 +332,11 @@ export default async function IntegrationsPage() {
           <div className="mt-4 space-y-3 text-[11px] text-slate-400">
             <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
               <p className="text-slate-300">1) Set env vars</p>
-              <pre className="mt-2 whitespace-pre-wrap font-mono text-[10.5px] text-slate-400">{`CREATE_URL=http://localhost:3100\nCREATE_AGENT_KEY=create_...   (Settings → Create agent key)`}</pre>
+              <pre className="mt-2 whitespace-pre-wrap font-mono text-[10.5px] text-slate-400">{`VIGIL_URL=http://localhost:3100\nVIGIL_AGENT_KEY=vigil_...   (Settings → Create agent key)`}</pre>
             </div>
             <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
               <p className="text-slate-300">2) Add the guard (Python)</p>
-              <pre className="mt-2 whitespace-pre-wrap font-mono text-[10.5px] text-slate-400">{`pip install requests\n# copy sdk/python/create_guard.py into your agent\nfrom create_guard import CreateGuard\nguard = CreateGuard("invoice-agent")\nguard.check("read_invoice","invoices")  # auto-checked + recorded`}</pre>
+              <pre className="mt-2 whitespace-pre-wrap font-mono text-[10.5px] text-slate-400">{`pip install requests\n# copy sdk/python/vigil_guard.py into your agent\nfrom vigil_guard import VigilGuard\nguard = VigilGuard("invoice-agent")\nguard.check("read_invoice","invoices")  # auto-checked + recorded`}</pre>
             </div>
             <p className="text-[10.5px] text-slate-500">That’s it. Every wrapped action is now checked + recorded automatically. Denied actions throw (agent stops). Complex allowed actions raise a review alert.</p>
             <div className="flex gap-2">
@@ -360,17 +360,17 @@ export default async function IntegrationsPage() {
             <MonitorItem ok title="Evidence & audit" body="Every allow/deny decision and usage event is recorded with reason, policy version and timestamp." />
           </div>
           <p className="mt-4 text-[10.5px] leading-5 text-slate-600">
-            <span className="text-slate-400">How it works:</span> the agent calls the gateway before an action → CREATE evaluates policy/authority/budgets → returns allow or deny → records the decision. Denied actions are blocked by the guard (it throws/returns denial) and an alert is raised.
+            <span className="text-slate-400">How it works:</span> the agent calls the gateway before an action → VIGIL evaluates policy/authority/budgets → returns allow or deny → records the decision. Denied actions are blocked by the guard (it throws/returns denial) and an alert is raised.
           </p>
         </Panel>
 
         <Panel className="p-5">
-          <SectionHeader title="Enforcement boundary (honest)" description="What CREATE can and cannot guarantee." />
+          <SectionHeader title="Enforcement boundary (honest)" description="What VIGIL can and cannot guarantee." />
           <div className="mt-4 space-y-3">
             <Boundary ok title="Actions routed through the guard/gateway" body="Evaluated and allow/denied deterministically, then recorded. The SDK enforces the deny by stopping the action." />
             <Boundary ok title="Manual checks (test console)" body="Produces a real recorded decision for testing — but does not control a running agent." />
             <Boundary title="Agents that never call the gateway" body="Not visible and not enforceable. Automatic monitoring requires the SDK/middleware in the agent runtime." />
-            <Boundary title="Real financial execution / provider-side control" body="CREATE records authority and decisions; it does not move money or control a model provider's internals." />
+            <Boundary title="Real financial execution / provider-side control" body="VIGIL records authority and decisions; it does not move money or control a model provider's internals." />
           </div>
         </Panel>
       </div>

@@ -84,7 +84,16 @@ test("requires an amount for money-moving actions (regression E1)", () => {
 test("denies amounts above the policy ceiling", () => {
   assert.equal(run(makeRequest({ amount: 75000 })).code, "AMOUNT_EXCEEDED");
   assert.equal(run(makeRequest({ amount: 50001 })).code, "AMOUNT_EXCEEDED");
-  assert.equal(run(makeRequest({ amount: 50000 })).allowed, true);
+  // At the granted ceiling the action is in scope but high-value, so it
+  // requires human approval before execution instead of running directly.
+  assert.equal(run(makeRequest({ amount: 50000 })).code, "APPROVAL_REQUIRED");
+});
+
+test("requires approval for irreversible complex actions before execution", () => {
+  const policy = makePolicy({ allowedActions: ["read_invoice", "delete_invoice"] });
+  const result = run(makeRequest({ action: "delete_invoice", amount: 100 }), policy);
+  assert.equal(result.code, "APPROVAL_REQUIRED");
+  assert.equal(result.allowed, false);
 });
 
 test("denies negative or non-finite amounts", () => {

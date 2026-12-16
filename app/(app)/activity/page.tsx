@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge, EmptyState, PageHeader, Panel } from "@/components/ui";
 import { formatCompact, formatCurrency, formatDateTime, formatRelative, humanize } from "@/lib/app/format";
 
-export const metadata: Metadata = { title: "Live monitor · CREATE" };
+export const metadata: Metadata = { title: "Live monitor · VIGIL" };
 
 type DecisionRow = {
   id: string;
@@ -147,7 +147,7 @@ export default async function ActivityPage({
       <PageHeader
         eyebrow="Agent intelligence"
         title="Live monitor"
-        description="Continuous view of agent actions, policy/authority verdicts, and resource consumption. Events appear here automatically when your agent is connected through the CREATE guard."
+        description="Continuous view of agent actions, policy/authority verdicts, and resource consumption. Events appear here automatically when your agent is connected through the VIGIL guard."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href="/integrations" className="btn btn-primary">
@@ -222,7 +222,7 @@ export default async function ActivityPage({
             <EmptyState
               icon={Bot}
               title="No monitored activity yet"
-              description="Connect your agent with the CREATE guard SDK so every action is checked and reported automatically. Manual checks also appear here, but automatic monitoring is the primary path."
+              description="Connect your agent with the VIGIL guard SDK so every action is checked and reported automatically. Manual checks also appear here, but automatic monitoring is the primary path."
               action={
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <Link href="/integrations" className="btn btn-primary">

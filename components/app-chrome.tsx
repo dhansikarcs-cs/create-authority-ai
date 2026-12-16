@@ -85,7 +85,7 @@ export function AppChrome({ workspaceName, role, email, hasDemo, schemaReady, ch
               <ShieldCheck className="h-4 w-4 text-cyan-200" />
             </span>
             <span className={cx("min-w-0", collapsed && "lg:hidden")}>
-              <span className="block text-[13px] font-semibold tracking-[0.16em] text-white">CREATE</span>
+              <span className="block text-[13px] font-semibold tracking-[0.16em] text-white">VIGIL</span>
               <span className="block truncate text-[9px] uppercase tracking-[0.14em] text-slate-600">
                 Authority intelligence
               </span>
@@ -217,7 +217,7 @@ export function AppChrome({ workspaceName, role, email, hasDemo, schemaReady, ch
                 <Menu className="h-4 w-4" />
               </button>
               <div className="flex min-w-0 items-center gap-1.5 text-xs">
-                <span className="hidden text-slate-600 sm:inline">CREATE</span>
+                <span className="hidden text-slate-600 sm:inline">VIGIL</span>
                 <ChevronRight className="hidden h-3 w-3 text-slate-700 sm:inline" />
                 <span className="truncate font-medium text-slate-300">{current?.label ?? "Workspace"}</span>
               </div>

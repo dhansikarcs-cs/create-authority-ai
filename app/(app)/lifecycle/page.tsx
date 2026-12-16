@@ -16,7 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatRelative, isExpired } from "@/lib/app/format";
 import { Badge, EmptyState, PageHeader, Panel, SectionHeader, cx, type Tone } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Authority lifecycle · CREATE" };
+export const metadata: Metadata = { title: "Authority lifecycle · VIGIL" };
 
 const STAGES = [
   { key: "grant", label: "Grant", hint: "A human principal grants scoped authority." },
@@ -334,7 +334,7 @@ export default async function LifecyclePage() {
       )}
 
       <p className="text-[11px] leading-5 text-slate-600">
-        Reassessment and revalidation are human responsibilities. CREATE surfaces the evidence that makes them necessary; it
+        Reassessment and revalidation are human responsibilities. VIGIL surfaces the evidence that makes them necessary; it
         never silently renews authority on its own.
       </p>
     </div>

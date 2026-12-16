@@ -20,7 +20,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isExpired } from "@/lib/app/format";
 import { PageHeader, Panel, ProgressBar, SectionHeader } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Workspace setup · CREATE" };
+export const metadata: Metadata = { title: "Workspace setup · VIGIL" };
 
 type AgentRow = { id: string; display_name: string; status: string };
 type PolicyRow = {
@@ -125,7 +125,7 @@ export default async function OnboardingPage() {
     },
     {
       title: "Connect agent for automatic monitoring",
-      description: "Add the CREATE guard to your agent so every action is checked against authority/policy and recorded automatically.",
+      description: "Add the VIGIL guard to your agent so every action is checked against authority/policy and recorded automatically.",
       done: telemetry > 0 || decisions > 0,
       blocked: livePolicies.length === 0,
       href: "/integrations",

@@ -7,7 +7,7 @@ import { AlertRow, type AlertItem } from "@/components/alert-row";
 import { Badge, EmptyState, PageHeader, Panel, SectionHeader, tdClass, thClass } from "@/components/ui";
 import { formatRelative, humanize } from "@/lib/app/format";
 
-export const metadata: Metadata = { title: "Security events · CREATE" };
+export const metadata: Metadata = { title: "Security events · VIGIL" };
 
 type AlertRowRaw = {
   id: string;
@@ -114,7 +114,7 @@ export default async function SecurityPage() {
           <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
             <ShieldCheck className="h-3 w-3" /> Enforcement point
           </p>
-          <p className="mt-1 text-[12px] leading-5 text-slate-300">CREATE gateway + verify console</p>
+          <p className="mt-1 text-[12px] leading-5 text-slate-300">VIGIL gateway + verify console</p>
         </Panel>
       </div>
 
@@ -200,7 +200,7 @@ export default async function SecurityPage() {
       </Panel>
 
       <p className="text-[11px] leading-5 text-slate-600">
-        Scope note: CREATE blocks actions submitted through its gateway and records every verification decision. It does not
+        Scope note: VIGIL blocks actions submitted through its gateway and records every verification decision. It does not
         claim to inspect traffic on external platforms unless a connector is actually configured on the Integrations page.
       </p>
     </div>

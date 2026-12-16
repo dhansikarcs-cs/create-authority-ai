@@ -1,4 +1,4 @@
--- AuthorityCheck / CREATE · migration 0002
+-- VIGIL / VIGIL · migration 0002
 -- Adds the resource-intelligence spine: cumulative resource budgets, normalized
 -- telemetry events, alerts, and demo labelling. Safe to re-run.
 --

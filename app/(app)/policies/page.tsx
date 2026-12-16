@@ -16,7 +16,7 @@ import {
   type Tone,
 } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Policies & boundaries · CREATE" };
+export const metadata: Metadata = { title: "Policies & boundaries · VIGIL" };
 
 type AgentRef = { id: string; display_name: string; external_id: string } | { id: string; display_name: string; external_id: string }[] | null;
 

@@ -17,7 +17,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { ApiKeyForm, DemoDataActions, WorkspaceForm, type AgentOption } from "./settings-forms";
 import { revokeApiKey } from "./actions";
 
-export const metadata: Metadata = { title: "Settings · CREATE" };
+export const metadata: Metadata = { title: "Settings · VIGIL" };
 
 type AgentRow = {
   id: string;
@@ -283,7 +283,7 @@ export default async function SettingsPage() {
           <div className="mt-4 rounded-lg border border-white/[0.08] bg-black/30 p-4">
             <p className="font-mono text-[11px] text-emerald-200">POST /api/v1/events</p>
             <pre className="mt-3 overflow-x-auto text-[10.5px] leading-5 text-slate-400">
-{`Authorization: Bearer create_<key>
+{`Authorization: Bearer vigil_<key>
 Content-Type: application/json
 
 {

@@ -370,7 +370,11 @@ export function verifyAuthority(
 
   const amount = typeof request.amount === "number" ? request.amount : null;
   const limit = typeof policy.maxAmount === "number" ? policy.maxAmount : typeof policy.budgetAmount === "number" ? policy.budgetAmount : null;
-  const highValue = amount !== null && ((limit !== null && limit > 0 && amount >= limit * 0.8) || amount >= 5000);
+  // High value is measured against the granted ceiling when one exists.
+  // The absolute fallback only applies to policies without an explicit limit.
+  const highValue =
+    amount !== null &&
+    (limit !== null && limit > 0 ? amount >= limit * 0.8 : amount >= 5000);
   const irreversible = /(delete|export|transfer|wire|send_external|publish|deploy|grant_access|revoke_access|approve_admin|drop|destroy)/i.test(String(request.action));
   const needsApproval = riskInfo.risk === "complex" && (highValue || irreversible);
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { RegisterForm } from "./register-form";
 
-export const metadata: Metadata = { title: "Create workspace · CREATE" };
+export const metadata: Metadata = { title: "Create workspace · VIGIL" };
 
 export default function RegisterPage() {
   return (
@@ -22,7 +22,7 @@ export default function RegisterPage() {
               <ShieldCheck className="h-5 w-5 text-cyan-200" />
             </span>
             <div>
-              <p className="text-sm font-semibold tracking-[0.18em] text-white">CREATE</p>
+              <p className="text-sm font-semibold tracking-[0.18em] text-white">VIGIL</p>
               <p className="text-[10px] tracking-[.16em] text-slate-500">UNIFIED AUTHORITY INTELLIGENCE</p>
             </div>
           </div>
