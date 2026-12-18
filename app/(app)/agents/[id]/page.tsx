@@ -21,7 +21,9 @@ import {
 import { requireWorkspace } from "@/lib/app/context";
 import { createClient } from "@/lib/supabase/server";
 import { formatCompact, formatCurrency, formatDateTime, formatRelative, humanize, isExpired } from "@/lib/app/format";
-import { agentContinuity, combineSignals } from "@/lib/app/monitoring";
+import { agentContinuity, classifyAgentActivity, combineSignals } from "@/lib/app/monitoring";
+import { loadLastSeenByAgent } from "@/lib/app/monitoring-data";
+import { LiveRefresh } from "@/components/live-refresh";
 import {
   Badge,
   DemoBadge,
@@ -190,7 +192,7 @@ export default async function AgentDetailPage({ params }: { params: Promise<{ id
       ? pref.maxAutoAmount
       : null;
 
-  const [policyRes, incomingRes, childrenRes, alertsRes, decisionsRes, eventsRes] = await Promise.all([
+  const [policyRes, incomingRes, childrenRes, alertsRes, decisionsRes, eventsRes, lastSeen] = await Promise.all([
     supabase
       .from("authority_policies")
       .select(
@@ -242,6 +244,7 @@ export default async function AgentDetailPage({ params }: { params: Promise<{ id
       .eq("agent_id", agent.id)
       .order("created_at", { ascending: false })
       .limit(8),
+    loadLastSeenByAgent(supabase, workspaceId),
   ]);
 
   const policy = (policyRes.data as PolicyRow | null) ?? null;
@@ -250,6 +253,8 @@ export default async function AgentDetailPage({ params }: { params: Promise<{ id
   const alerts = (alertsRes.data as AlertRow[] | null) ?? [];
   const decisions = (decisionsRes.data as DecisionRow[] | null) ?? [];
   const events = (eventsRes.data as EventRow[] | null) ?? [];
+  const lastSeenAt = lastSeen.get(agent.id) ?? null;
+  const activity = classifyAgentActivity(lastSeenAt);
 
   const parentIds = [incoming?.parent_agent_id].filter((value): value is string => Boolean(value));
   const childIds = children.map((row) => row.child_agent_id);
@@ -320,12 +325,13 @@ export default async function AgentDetailPage({ params }: { params: Promise<{ id
     criticalAlerts: criticalOpen,
     budgetPressurePct,
     recentDenied,
+    lastSeenAt,
   });
   const monitorSignals = [
     { label: "Authority", ok: authorityState.tone === "success" || authorityState.tone === "info", tone: authorityState.tone, detail: policy ? `${policy.name} (v${policy.current_version})` : "No live authority grant", href: policy ? `/authority/${policy.id}/edit` : `/authority/new?agent=${agent.id}` },
     { label: "Policy & ethics boundaries", ok: Boolean(policy), tone: (policy ? "success" : "warning") as Tone, detail: policy ? `${(policy.allowed_actions ?? []).length} actions, ${(policy.allowed_resources ?? []).length} resources scoped` : "No boundaries configured", href: "/policies" },
     { label: "Budget / resources", ok: budgetPressurePct < 100, tone: (budgetPressurePct >= 100 ? "danger" : budgetPressurePct >= 85 ? "warning" : "success") as Tone, detail: budgetPressurePct > 0 ? `${budgetPressurePct}% of limit used (30d)` : "No budget pressure recorded", href: "/budgets" },
-    { label: "Live monitoring feed", ok: decisions.length > 0 || events.length > 0, tone: (decisions.length > 0 || events.length > 0 ? "success" : "warning") as Tone, detail: `${decisions.length} decisions, ${events.length} usage events (recent)`, href: "/activity" },
+    { label: "Live monitoring feed", ok: activity.state === "live", tone: activity.tone, detail: `${activity.detail} ${decisions.length} decisions, ${events.length} usage events (recent)`, href: "/activity" },
     { label: "Alerts & audit", ok: openAlerts === 0, tone: (criticalOpen > 0 ? "danger" : openAlerts > 0 ? "warning" : "success") as Tone, detail: openAlerts > 0 ? `${openAlerts} open alert${openAlerts === 1 ? "" : "s"}` : "No open alerts", href: `/alerts?agent=${agent.id}` },
   ];
   const combinedStatus = combineSignals(monitorSignals);
@@ -346,6 +352,7 @@ export default async function AgentDetailPage({ params }: { params: Promise<{ id
         description={agent.description ?? "No description recorded for this agent."}
         actions={
           <>
+            <LiveRefresh />
             <Link href={`/verify?agent=${agent.id}`} className="btn btn-secondary">
               <ShieldCheck className="h-3.5 w-3.5" />
               Verify action
@@ -366,6 +373,7 @@ export default async function AgentDetailPage({ params }: { params: Promise<{ id
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={agent.status} />
               <Badge tone={authorityState.tone}>{authorityState.label}</Badge>
+              <Badge tone={activity.tone}>{activity.label}</Badge>
               {agent.is_demo ? <DemoBadge /> : null}
             </div>
             <p className="mt-1 font-mono text-[11px] text-slate-600">{agent.external_id}</p>

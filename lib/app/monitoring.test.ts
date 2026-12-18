@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { combineSignals, agentContinuity, type MonitorSignal } from "./monitoring.ts";
+import { combineSignals, agentContinuity, classifyAgentActivity, type MonitorSignal } from "./monitoring.ts";
 
 const ok = (label: string): MonitorSignal => ({ label, ok: true, tone: "success", detail: "", href: "/" });
 const warn = (label: string): MonitorSignal => ({ label, ok: false, tone: "warning", detail: "", href: "/" });
@@ -118,4 +118,49 @@ test("agent continuity: all clean means within bounds", () => {
   });
   assert.equal(result.label, "Within bounds");
   assert.equal(result.tone, "success");
+});
+
+test("liveness: recent real telemetry is reporting", () => {
+  const now = new Date("2026-12-18T12:00:00Z");
+  const activity = classifyAgentActivity("2026-12-18T11:55:00Z", now);
+  assert.equal(activity.state, "live");
+  assert.equal(activity.label, "Reporting");
+  assert.equal(activity.ageMinutes, 5);
+});
+
+test("liveness: quiet and silent agents are warnings, not clean", () => {
+  const now = new Date("2026-12-18T12:00:00Z");
+  assert.equal(classifyAgentActivity("2026-12-18T11:30:00Z", now).state, "quiet");
+  assert.equal(classifyAgentActivity("2026-12-18T09:00:00Z", now).state, "silent");
+  assert.equal(classifyAgentActivity(null, now).state, "unobserved");
+});
+
+test("agent continuity includes telemetry freshness after every hard signal", () => {
+  const base = {
+    status: "active",
+    authorityState: "valid" as const,
+    openAlerts: 0,
+    criticalAlerts: 0,
+    budgetPressurePct: 10,
+    recentDenied: 0,
+  };
+  const now = new Date("2026-12-18T12:00:00Z");
+  assert.equal(agentContinuity({ ...base, lastSeenAt: "2026-12-18T11:59:00Z", now }).label, "Within bounds");
+  assert.equal(agentContinuity({ ...base, lastSeenAt: "2026-12-18T11:00:00Z", now }).label, "Quiet");
+  assert.equal(agentContinuity({ ...base, lastSeenAt: null, now }).label, "No telemetry");
+});
+
+test("agent continuity hard signals still dominate a silent agent", () => {
+  const result = agentContinuity({
+    status: "active",
+    authorityState: "expired",
+    openAlerts: 0,
+    criticalAlerts: 0,
+    budgetPressurePct: 0,
+    recentDenied: 0,
+    lastSeenAt: "2026-12-17T12:00:00Z",
+    now: new Date("2026-12-18T12:00:00Z"),
+  });
+  assert.equal(result.label, "Authority expired");
+  assert.equal(result.tone, "danger");
 });

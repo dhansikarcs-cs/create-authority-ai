@@ -4,7 +4,7 @@
 
 - Next.js 15 App Router, TypeScript, Tailwind v4, Supabase Auth/Postgres/RLS,
   Zod, Lucide, deterministic engine.
-- AuthorityCheck verification engine (21 tests) and public sandbox.
+- AuthorityCheck verification engine (50 automated assertions) and public sandbox.
 - Existing schema (`0001_init.sql`) and workspace isolation.
 
 ## Positioning
@@ -21,9 +21,12 @@
 ```
 lib/authority/engine.ts        deterministic decision core (extended budgets)
 lib/authority/loader.ts        DB -> policy + delegation chain + usage (server only)
-lib/telemetry/ingest.ts        normalized event ingestion + enforcement + alerts
+lib/app/monitoring.ts          combined status, hard gates and liveness
+lib/app/monitoring-data.ts     real last-seen from telemetry + key usage
+components/live-refresh.tsx    auto-refresh for monitoring views
 app/(app)/...                  shell, overview, fleet, authority, verify, etc.
 app/api/v1/events/route.ts     authenticated gateway (hashed API key)
+app/api/v1/heartbeat/route.ts  liveness-only signal (no decision, no budget)
 supabase/migrations/0002_*.sql telemetry, budgets, alerts, demo flags
 ```
 
@@ -60,3 +63,4 @@ exceed its parent's budgets.
 4. **Resource intelligence** — token/compute/financial/tool/data pages.
 5. **Gateway** — API keys, `/api/v1/events`, enforcement, alerts.
 6. **Demo data** — clearly labelled seed script + clear action.
+7. **Continuous monitoring** — auto-refresh, real liveness, heartbeat, one combined status.

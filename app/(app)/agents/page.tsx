@@ -5,7 +5,9 @@ import { requireWorkspace } from "@/lib/app/context";
 import { createClient } from "@/lib/supabase/server";
 import { authorityLabel, loadFleet } from "@/lib/app/fleet";
 import { formatCompact, formatCurrency } from "@/lib/app/format";
-import { agentContinuity } from "@/lib/app/monitoring";
+import { agentContinuity, classifyAgentActivity } from "@/lib/app/monitoring";
+import { loadLastSeenByAgent } from "@/lib/app/monitoring-data";
+import { LiveRefresh } from "@/components/live-refresh";
 import {
   Badge,
   DemoBadge,
@@ -43,7 +45,21 @@ export default async function AgentsPage({
   const params = await searchParams;
   const context = await requireWorkspace();
   const supabase = await createClient();
-  const fleet = await loadFleet(supabase, context.workspace.id);
+  const [fleet, lastSeen, denialRows] = await Promise.all([
+    loadFleet(supabase, context.workspace.id),
+    loadLastSeenByAgent(supabase, context.workspace.id),
+    supabase
+      .from("authority_decisions")
+      .select("agent_id")
+      .eq("workspace_id", context.workspace.id)
+      .eq("allowed", false)
+      .gte("created_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()),
+  ]);
+
+  const recentDenialsByAgent = new Map<string, number>();
+  for (const row of (denialRows.data as { agent_id: string | null }[] | null) ?? []) {
+    if (row.agent_id) recentDenialsByAgent.set(row.agent_id, (recentDenialsByAgent.get(row.agent_id) ?? 0) + 1);
+  }
 
   const query = (params.q ?? "").trim().toLowerCase();
   const status = params.status ?? "all";
@@ -70,10 +86,13 @@ export default async function AgentsPage({
         title="Agent fleet"
         description="Every registered agent with its identity, current authority, resource consumption and open signals in one place."
         actions={
-          <Link href="/agents/new" className="btn btn-primary">
-            <Plus className="h-3.5 w-3.5" />
-            Register agent
-          </Link>
+          <>
+            <LiveRefresh />
+            <Link href="/agents/new" className="btn btn-primary">
+              <Plus className="h-3.5 w-3.5" />
+              Register agent
+            </Link>
+          </>
         }
       />
 
@@ -147,6 +166,7 @@ export default async function AgentsPage({
                   <th className={thClass}>Status</th>
                   <th className={thClass}>Authority</th>
                   <th className={thClass}>Combined monitoring</th>
+                  <th className={thClass}>Last seen</th>
                   <th className={thClass}>30-day usage</th>
                   <th className={thClass}>Budget pressure</th>
                   <th className={thClass}>Alerts</th>
@@ -158,13 +178,16 @@ export default async function AgentsPage({
                   const spendPressure = usagePressure(agent.usage.amount ?? 0, agent.policy?.budgetAmount ?? null);
                   const tokenPressure = usagePressure(agent.usage.tokens ?? 0, agent.policy?.maxTokens ?? null);
                   const pressure = Math.max(spendPressure, tokenPressure);
+                  const lastSeenAt = lastSeen.get(agent.id) ?? null;
+                  const activity = classifyAgentActivity(lastSeenAt);
                   const continuity = agentContinuity({
                     status: agent.status,
                     authorityState: agent.authorityState,
                     openAlerts: agent.openAlerts,
                     criticalAlerts: agent.criticalAlerts,
                     budgetPressurePct: pressure,
-                    recentDenied: 0,
+                    recentDenied: recentDenialsByAgent.get(agent.id) ?? 0,
+                    lastSeenAt,
                   });
                   return (
                     <tr key={agent.id} className="group cursor-pointer">
@@ -203,6 +226,10 @@ export default async function AgentsPage({
                       <td className={tdClass}>
                         <Badge tone={continuity.tone}>{continuity.label}</Badge>
                         <p className="mt-1 max-w-[180px] text-[10px] leading-4 text-slate-600">{continuity.detail}</p>
+                      </td>
+                      <td className={tdClass}>
+                        <Badge tone={activity.tone}>{activity.label}</Badge>
+                        <p className="mt-1 text-[10px] leading-4 text-slate-600">{activity.detail}</p>
                       </td>
                       <td className={tdClass}>
                         <p className="text-[12px] text-slate-300">{formatCompact(agent.usage.tokens ?? 0)} tokens</p>

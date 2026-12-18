@@ -4,6 +4,7 @@ import { Activity, Cpu, FileCode2, ShieldCheck } from "lucide-react";
 import { requireWorkspace } from "@/lib/app/context";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, EmptyState, PageHeader, Panel, tdClass, thClass } from "@/components/ui";
+import { LiveRefresh } from "@/components/live-refresh";
 import { formatCompact, formatCurrency, formatDateTime, formatRelative, humanize } from "@/lib/app/format";
 
 export const metadata: Metadata = { title: "Audit & evidence · Remit" };
@@ -161,10 +162,13 @@ export default async function AuditPage({
         title="Audit & evidence centre"
         description="An append-only record of authorization decisions and resource events. Rows are not silently overwritten; policy versions and source labels are preserved."
         actions={
-          <Link href="/evidence" className="btn btn-secondary">
-            <FileCode2 className="h-3.5 w-3.5" />
-            Evidence integrity
-          </Link>
+          <>
+            <LiveRefresh intervalMs={20000} />
+            <Link href="/evidence" className="btn btn-secondary">
+              <FileCode2 className="h-3.5 w-3.5" />
+              Evidence integrity
+            </Link>
+          </>
         }
       />
 

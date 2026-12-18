@@ -4,7 +4,10 @@ import { Activity, Bot, ShieldCheck, ShieldAlert } from "lucide-react";
 import { requireWorkspace } from "@/lib/app/context";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, EmptyState, PageHeader, Panel } from "@/components/ui";
-import { formatCompact, formatCurrency, formatDateTime, formatRelative, humanize } from "@/lib/app/format";
+import { LiveRefresh } from "@/components/live-refresh";
+import { formatCompact, formatCurrency, formatDateTime, formatRelative, humanize, isExpired } from "@/lib/app/format";
+import { loadUsageEvents, summarise } from "@/lib/app/resources";
+import { loadLastSeenByAgent, workspaceSignals } from "@/lib/app/monitoring-data";
 
 export const metadata: Metadata = { title: "Live monitor · Remit" };
 
@@ -88,19 +91,76 @@ export default async function ActivityPage({
     eventsQuery = eventsQuery.eq("event_type", typeFilter);
   }
 
-  const [decisionsRes, eventsRes, agentsRes] = await Promise.all([
-    typeFilter !== "all" && typeFilter !== "decisions" ? Promise.resolve({ data: [] as DecisionRow[] }) : decisionsQuery,
-    typeFilter === "decisions" ? Promise.resolve({ data: [] as EventRow[] }) : eventsQuery,
-    supabase
-      .from("agents")
-      .select("id, display_name")
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: true }),
-  ]);
+  const usageSince = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const [decisionsRes, eventsRes, agentsRes, policiesRes, openAlertsRes, criticalAlertsRes, decisionCountRes, telemetryCountRes, lastSeen, resourceRows] =
+    await Promise.all([
+      typeFilter !== "all" && typeFilter !== "decisions" ? Promise.resolve({ data: [] as DecisionRow[] }) : decisionsQuery,
+      typeFilter === "decisions" ? Promise.resolve({ data: [] as EventRow[] }) : eventsQuery,
+      supabase
+        .from("agents")
+        .select("id, display_name, status")
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("authority_policies")
+        .select("agent_id, expires_at, max_amount, budget_amount, max_tokens, max_compute_seconds, max_tool_calls")
+        .eq("workspace_id", workspaceId)
+        .is("revoked_at", null),
+      supabase.from("alerts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).eq("status", "open"),
+      supabase
+        .from("alerts")
+        .select("id", { count: "exact", head: true })
+        .eq("workspace_id", workspaceId)
+        .eq("status", "open")
+        .in("severity", ["critical", "high"]),
+      supabase.from("authority_decisions").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId),
+      supabase.from("usage_events").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId),
+      loadLastSeenByAgent(supabase, workspaceId),
+      loadUsageEvents(supabase, workspaceId, usageSince),
+    ]);
 
   const decisions = (decisionsRes.data as DecisionRow[] | null) ?? [];
   const events = (eventsRes.data as EventRow[] | null) ?? [];
-  const agents = (agentsRes.data as { id: string; display_name: string }[] | null) ?? [];
+  const agents = (agentsRes.data as { id: string; display_name: string; status: string }[] | null) ?? [];
+
+  type PolicyRow = {
+    agent_id: string;
+    expires_at: string;
+    max_amount: number | null;
+    budget_amount: number | null;
+    max_tokens: number | null;
+    max_compute_seconds: number | null;
+    max_tool_calls: number | null;
+  };
+  const policies = ((policiesRes.data as PolicyRow[] | null) ?? []).filter((policy) => !isExpired(policy.expires_at));
+  const sumLimit = (values: (number | null)[]) => {
+    const nums = values.filter((value): value is number => typeof value === "number" && value > 0);
+    return nums.length ? nums.reduce((total, value) => total + value, 0) : null;
+  };
+  const spendLimit = sumLimit(policies.map((policy) => policy.budget_amount ?? policy.max_amount));
+  const tokenLimit = sumLimit(policies.map((policy) => policy.max_tokens));
+  const computeLimit = sumLimit(policies.map((policy) => policy.max_compute_seconds));
+  const toolLimit = sumLimit(policies.map((policy) => policy.max_tool_calls));
+  const totals = summarise(resourceRows, new Map()).totals;
+  const pctOf = (used: number, limit: number | null) => (limit && limit > 0 ? Math.round((used / limit) * 100) : 0);
+  const budgetPressurePct = Math.max(
+    pctOf(totals.amount, spendLimit),
+    pctOf(totals.tokens, tokenLimit),
+    pctOf(totals.computeSeconds, computeLimit),
+    pctOf(totals.toolCalls, toolLimit),
+  );
+
+  const { signals: monitorSignals, combined: combinedStatus } = workspaceSignals({
+    agents,
+    activePolicyAgentIds: new Set(policies.map((policy) => policy.agent_id)),
+    activePolicyCount: policies.length,
+    decisionCount: decisionCountRes.count ?? 0,
+    telemetryCount: telemetryCountRes.count ?? 0,
+    openAlertCount: openAlertsRes.count ?? 0,
+    criticalAlertCount: criticalAlertsRes.count ?? 0,
+    budgetPressurePct,
+    lastSeen,
+  });
 
   const rows: Row[] = [
     ...decisions.map((decision) => ({
@@ -150,6 +210,7 @@ export default async function ActivityPage({
         description="Continuous view of agent actions, policy/authority verdicts, and resource consumption. Events appear here automatically when your agent is connected through the Remit guard."
         actions={
           <div className="flex flex-wrap gap-2">
+            <LiveRefresh />
             <Link href="/integrations" className="btn btn-primary">
               <Activity className="h-3.5 w-3.5" />
               Connect agent
@@ -160,6 +221,23 @@ export default async function ActivityPage({
           </div>
         }
       />
+
+      <Panel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="eyebrow">Combined monitoring status</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <Badge tone={combinedStatus.tone}>{combinedStatus.headline}</Badge>
+            <span className="text-[11px] text-slate-500">Live feed, authority, policy, budgets and alerts together.</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {monitorSignals.map((signal) => (
+            <Badge key={signal.label} tone={signal.tone}>
+              {signal.label}
+            </Badge>
+          ))}
+        </div>
+      </Panel>
 
       <Panel className="overflow-hidden">
         <form method="get" className="grid gap-3 border-b border-white/[0.06] p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -205,7 +283,7 @@ export default async function ActivityPage({
         </form>
 
         <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.06] px-4 py-3 text-[11px]">
-          <span className="text-slate-500">Combined signals:</span>
+          <span className="text-slate-500">Feed snapshot:</span>
           <Badge tone={deniedCount > 0 ? "warning" : "success"}>{deniedCount} denied/blocked</Badge>
           <Badge tone="neutral">{allowedCount} allowed</Badge>
           <Badge tone="muted">{rows.length} total</Badge>

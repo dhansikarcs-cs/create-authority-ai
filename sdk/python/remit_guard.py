@@ -15,6 +15,9 @@ Usage:
     guard.check("read_invoice", "invoices", tool_name="erp.lookup",
                 event_type="tool_call", input_tokens=1840, output_tokens=320)
 
+    # Stay visible to monitoring even while idle:
+    guard.heartbeat()  # call every 60s from a background task
+
 Environment:
     REMIT_URL       = https://your-remit-host
     REMIT_AGENT_KEY = remit_...   (issue in Remit → Settings; shown once)
@@ -41,6 +44,26 @@ class RemitGuard:
         self.url = (url or os.environ["REMIT_URL"]).rstrip("/")
         self.key = key or os.environ["REMIT_AGENT_KEY"]
         self.timeout = timeout
+
+    def heartbeat(self) -> dict[str, Any]:
+        """Liveness only — call on an interval even when the agent has no actions.
+
+        Updates Remit's last-seen timestamp. It is not an action: no authority
+        decision is taken and no budget is consumed.
+        """
+        r = requests.post(
+            f"{self.url}/api/v1/heartbeat",
+            headers={"Authorization": f"Bearer {self.key}", "Content-Type": "application/json"},
+            timeout=self.timeout,
+        )
+        try:
+            payload = r.json()
+        except Exception:
+            r.raise_for_status()
+            raise
+        if r.status_code >= 400:
+            raise RuntimeError(f"Remit heartbeat failed {r.status_code}: {payload}")
+        return payload
 
     def check(
         self,

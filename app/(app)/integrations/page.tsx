@@ -49,6 +49,15 @@ const SOURCES: SourceRow[] = [
     icon: Terminal,
   },
   {
+    key: "heartbeat",
+    name: "Heartbeat endpoint",
+    category: "Liveness",
+    status: "available",
+    description: "An idle agent can update last-seen without reporting an action.",
+    detail: "Liveness only: no authority decision, no alert and no budget consumed. Monitoring derives Reporting / Quiet / Silent from real gateway signals.",
+    icon: Radio,
+  },
+  {
     key: "manual",
     name: "Manual check console",
     category: "Testing",
@@ -99,72 +108,98 @@ REMIT_URL = os.environ["REMIT_URL"]            # e.g. https://your-remit-host
 REMIT_KEY = os.environ["REMIT_AGENT_KEY"]      # remit_... (shown once in Settings)
 
 class RemitGuard:
-    def __init__(self, agent_external_id: str):
-        self.agent = agent_external_id
-        self.h = {"Authorization": f"Bearer {REMIT_KEY}", "Content-Type": "application/json"}
+    def __init__(self, agent_external_id: str, *, url=None, key=None, timeout=10.0):
+        self.agent = agent_external_id          # must match the registered external_id
+        self.url = (url or REMIT_URL).rstrip("/")
+        self.key = key or REMIT_KEY
+        self.timeout = timeout
+        self.h = {"Authorization": f"Bearer {self.key}", "Content-Type": "application/json"}
 
-    def check(self, action: str, resource: str, *, amount=None, tokens_in=0, tokens_out=0,
-              tool_name=None, data_resource=None, data_operation=None, event_type="tool_call"):
-        """Evaluate + record an action automatically. Call before executing the real action."""
-        body = {
-            "agent": self.agent,
-            "event_type": event_type,
-            "source": "observed",
-            "action": action,
-            "resource": resource,
-            "amount": amount,
-            "input_tokens": tokens_in or None,
-            "output_tokens": tokens_out or None,
-            "tool_name": tool_name,
-            "data_resource": data_resource,
-            "data_operation": data_operation,
-        }
-        # remove None values
+    def check(self, action, resource, *, event_type="tool_call", amount=None,
+              input_tokens=None, output_tokens=None, compute_seconds=None,
+              tool_name=None, data_resource=None, data_operation=None,
+              provider=None, model=None, request_id=None):
+        """Check authority first; raise on deny. The gateway records the evidence."""
+        body = {"agent": self.agent, "event_type": event_type, "source": "observed",
+                "action": action, "resource": resource, "amount": amount,
+                "input_tokens": input_tokens, "output_tokens": output_tokens,
+                "compute_seconds": compute_seconds, "tool_name": tool_name,
+                "data_resource": data_resource, "data_operation": data_operation,
+                "provider": provider, "model": model, "request_id": request_id}
         body = {k: v for k, v in body.items() if v is not None}
-        r = requests.post(f"{REMIT_URL}/api/v1/events", headers=self.h, json=body, timeout=10)
+        r = requests.post(f"{self.url}/api/v1/events", headers=self.h,
+                          json=body, timeout=self.timeout)
         decision = r.json()
-        if not decision.get("allowed", False):
-            raise PermissionError(f"Remit denied {action} on {resource}: {decision.get('reason')}")
-        return decision  # allowed + recorded (authority continuity evidence)
+        if r.status_code == 403 or not decision.get("allowed", False):
+            raise PermissionError(f"Remit denied {action}: {decision.get('reason')}")
+        if r.status_code >= 400:
+            raise RuntimeError(f"Remit gateway error {r.status_code}: {decision}")
+        return decision
+
+    def heartbeat(self):
+        """Liveness only: no decision, no budget use. Call every 60s while idle."""
+        r = requests.post(f"{self.url}/api/v1/heartbeat", headers=self.h,
+                          timeout=self.timeout)
+        r.raise_for_status()
+        return r.json()
 
 # Usage inside your agent:
-guard = RemitGuard(agent_external_id="invoice-agent")  # must match the registered agent
+guard = RemitGuard("invoice-agent")
 
-# Before the agent does something sensitive, it is checked automatically:
 guard.check("prepare_payment", "payments", amount=2500, event_type="financial")
-
-# Report tool/model usage automatically:
 guard.check("read_invoice", "invoices", tool_name="erp.lookup", event_type="tool_call",
-            tokens_in=1840, tokens_out=320)`;
+            input_tokens=1840, output_tokens=320)
+guard.heartbeat()  # keeps the agent visible in monitoring even with no actions`;
 
-const NODE_SDK = `// remit-guard.mjs — drop-in automatic monitoring (Node)
+const NODE_SDK = `// remit-guard.mjs — drop-in automatic monitoring (Node/TS)
 const REMIT_URL = process.env.REMIT_URL;        // e.g. https://your-remit-host
 const REMIT_KEY = process.env.REMIT_AGENT_KEY;  // remit_...
 
-export async function createCheck({ agent, action, resource, amount, input_tokens, output_tokens,
-  tool_name, data_resource, data_operation, event_type = "tool_call" }) {
-  const body = { agent, action, resource, event_type, source: "observed",
-    amount, input_tokens, output_tokens, tool_name, data_resource, data_operation };
-  for (const k of Object.keys(body)) if (body[k] == null) delete body[k];
-  const r = await fetch(\`\${REMIT_URL}/api/v1/events\`, {
-    method: "POST",
-    headers: { Authorization: \`Bearer \${REMIT_KEY}\`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const decision = await r.json();
-  if (!decision.allowed) throw new Error(\`Remit denied \${action}: \${decision.reason}\`);
-  return decision; // allowed + recorded
+export function createGuard({ agent, url = REMIT_URL, key = REMIT_KEY, timeoutMs = 10000 }) {
+  const base = String(url).endsWith("/") ? String(url).slice(0, -1) : String(url);
+  const headers = { Authorization: \`Bearer \${key}\`, "Content-Type": "application/json" };
+
+  return {
+    async check({ action, resource, event_type = "tool_call", amount, input_tokens,
+      output_tokens, compute_seconds, tool_name, data_resource, data_operation,
+      provider, model, request_id }) {
+      const body = { agent, action, resource, event_type, source: "observed", amount,
+        input_tokens, output_tokens, compute_seconds, tool_name, data_resource,
+        data_operation, provider, model, request_id };
+      for (const k of Object.keys(body)) if (body[k] == null) delete body[k];
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), timeoutMs);
+      let res, decision;
+      try {
+        res = await fetch(\`\${base}/api/v1/events\`, {
+          method: "POST", headers, body: JSON.stringify(body), signal: controller.signal,
+        });
+        decision = await res.json();
+      } finally { clearTimeout(t); }
+      if (res.status === 403 || !decision.allowed) throw new Error(\`Remit denied \${action}: \${decision.reason}\`);
+      if (!res.ok) throw new Error(\`Remit gateway error \${res.status}\`);
+      return decision;
+    },
+
+    async heartbeat() {
+      // Liveness only: no decision, no budget use. Call every 60s while idle.
+      const res = await fetch(\`\${base}/api/v1/heartbeat\`, { method: "POST", headers });
+      if (!res.ok) throw new Error(\`Remit heartbeat failed \${res.status}\`);
+      return res.json();
+    },
+  };
 }
 
-// Usage:
-// await createCheck({ agent: "invoice-agent", action: "prepare_payment", resource: "payments", amount: 2500, event_type: "financial" });`;
+const guard = createGuard({ agent: "invoice-agent" });
+await guard.check({ action: "prepare_payment", resource: "payments", amount: 2500, event_type: "financial" });
+setInterval(() => guard.heartbeat().catch(() => {}), 60_000);`;
 
 export default async function IntegrationsPage() {
   const context = await requireWorkspace();
   const supabase = await createClient();
   const workspaceId = context.workspace.id;
 
-  const [keysRes, eventsRes, lastEventRes] = await Promise.all([
+  const [keysRes, eventsRes, lastEventRes, lastKeyUseRes] = await Promise.all([
     supabase
       .from("api_keys")
       .select("id", { count: "exact", head: true })
@@ -181,11 +216,23 @@ export default async function IntegrationsPage() {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from("api_keys")
+      .select("last_used_at")
+      .eq("workspace_id", workspaceId)
+      .not("last_used_at", "is", null)
+      .order("last_used_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const activeKeys = keysRes.count ?? 0;
   const eventCount = eventsRes.count ?? 0;
   const lastEvent = (lastEventRes.data as { created_at: string } | null)?.created_at ?? null;
+  const lastKeyUse = (lastKeyUseRes.data as { last_used_at: string } | null)?.last_used_at ?? null;
+  const lastSignal = [lastEvent, lastKeyUse]
+    .filter((value): value is string => Boolean(value))
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
 
   const gatewayState: { label: string; tone: Tone; detail: string } =
     eventCount > 0
@@ -194,17 +241,23 @@ export default async function IntegrationsPage() {
           tone: "success",
           detail: `${eventCount} event${eventCount === 1 ? "" : "s"} recorded${lastEvent ? ` · last ${formatRelative(lastEvent)}` : ""}. Every event was evaluated against authority policy.`,
         }
-      : activeKeys > 0
+      : lastSignal
         ? {
-            label: "Ready — waiting for first agent event",
+            label: "Agent heartbeat received — waiting for first action",
             tone: "info",
-            detail: `${activeKeys} active key${activeKeys === 1 ? "" : "s"} issued. Drop the SDK into your agent so actions are reported automatically.`,
+            detail: `Last gateway signal ${formatRelative(lastSignal)}. Wrap an action with the guard so authority can be evaluated and evidence recorded.`,
           }
-        : {
-            label: "Not connected — automatic monitoring is off",
-            tone: "warning",
-            detail: "Issue an agent key and add the guard SDK to your agent runtime. Until then, Remit can only do manual checks.",
-          };
+        : activeKeys > 0
+          ? {
+              label: "Ready — waiting for first gateway signal",
+              tone: "info",
+              detail: `${activeKeys} active key${activeKeys === 1 ? "" : "s"} issued. Drop the SDK into your agent so actions and heartbeats are reported automatically.`,
+            }
+          : {
+              label: "Not connected — automatic monitoring is off",
+              tone: "warning",
+              detail: "Issue an agent key and add the guard SDK to your agent runtime. Until then, Remit can only do manual checks.",
+            };
 
   return (
     <div className="space-y-6">
@@ -267,7 +320,7 @@ export default async function IntegrationsPage() {
         <Panel className="p-4">
           <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan-200">Step 3</p>
           <h3 className="mt-2 text-sm font-semibold text-white">Drop in the guard SDK</h3>
-          <p className="mt-1.5 text-[11.5px] leading-5 text-slate-500">Wrap agent actions with the guard. Every action is checked against policy/authority and recorded automatically — continuous monitoring, no pasting.</p>
+          <p className="mt-1.5 text-[11.5px] leading-5 text-slate-500">Wrap actions with the guard and call <span className="font-mono text-slate-300">heartbeat()</span> on an interval. Actions are checked and recorded; heartbeats keep an idle agent visible as reporting.</p>
           <span className="mt-3 inline-flex text-[11px] font-medium text-emerald-200">Python recommended · Node supported</span>
         </Panel>
       </div>
@@ -336,9 +389,9 @@ export default async function IntegrationsPage() {
             </div>
             <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
               <p className="text-slate-300">2) Add the guard (Python)</p>
-              <pre className="mt-2 whitespace-pre-wrap font-mono text-[10.5px] text-slate-400">{`pip install requests\n# copy sdk/python/remit_guard.py into your agent\nfrom remit_guard import RemitGuard\nguard = RemitGuard("invoice-agent")\nguard.check("read_invoice","invoices")  # auto-checked + recorded`}</pre>
+              <pre className="mt-2 whitespace-pre-wrap font-mono text-[10.5px] text-slate-400">{`pip install requests\n# copy sdk/python/remit_guard.py into your agent\nfrom remit_guard import RemitGuard\nguard = RemitGuard("invoice-agent")\nguard.check("read_invoice","invoices")  # auto-checked + recorded\nguard.heartbeat()  # every 60s: stay visible while idle`}</pre>
             </div>
-            <p className="text-[10.5px] text-slate-500">That’s it. Every wrapped action is now checked + recorded automatically. Denied actions throw (agent stops). Complex allowed actions raise a review alert.</p>
+            <p className="text-[10.5px] text-slate-500">That’s it. Every wrapped action is checked + recorded; a heartbeat keeps idle agents visible. Denied actions throw. Complex allowed actions raise a review alert.</p>
             <div className="flex gap-2">
               <Link href="/settings" className="btn btn-primary">Issue key</Link>
               <Link href="/agents/new" className="btn btn-secondary">Register agent</Link>
@@ -355,12 +408,13 @@ export default async function IntegrationsPage() {
           />
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <MonitorItem ok title="Authority continuity" body="Is this agent still within the human-granted authority right now? Expiry, revocation, delegation and scope are checked on every action." />
+            <MonitorItem ok title="Agent liveness" body="Heartbeats and actions update last-seen. Views show Reporting / Quiet / Silent / No telemetry from real gateway signals — never from demo rows." />
             <MonitorItem ok title="Policy & ethics boundaries" body="Allowed/denied actions and resources, approval boundaries, and per-action limits. (Ethics rule profiles extend this — next slice.)" />
             <MonitorItem ok title="Resource consumption" body="Tokens, compute, tool calls, data access and spend — attributed to the agent and counted against budgets." />
             <MonitorItem ok title="Evidence & audit" body="Every allow/deny decision and usage event is recorded with reason, policy version and timestamp." />
           </div>
           <p className="mt-4 text-[10.5px] leading-5 text-slate-600">
-            <span className="text-slate-400">How it works:</span> the agent calls the gateway before an action → Remit evaluates policy/authority/budgets → returns allow or deny → records the decision. Denied actions are blocked by the guard (it throws/returns denial) and an alert is raised.
+            <span className="text-slate-400">How it works:</span> the agent calls the gateway before an action → Remit evaluates policy/authority/budgets → returns allow or deny → records the decision. A heartbeat updates last-seen only; it creates no decision and spends no budget.
           </p>
         </Panel>
 
@@ -416,12 +470,12 @@ export default async function IntegrationsPage() {
         </div>
       </Panel>
 
-      {eventCount === 0 ? (
+      {lastSignal === null ? (
         <Panel className="p-5">
           <EmptyState
             icon={Plug}
             title="No agent is being monitored yet"
-            description="Register an agent, grant authority, issue a key, then add the guard SDK to your agent. Once the first event arrives, the live monitor, alerts and audit trail populate automatically."
+            description="Register an agent, grant authority, issue a key, then add the guard SDK. Once the first action or heartbeat arrives, monitoring starts showing real signals."
             action={
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Link href="/agents/new" className="btn btn-primary">Register agent</Link>

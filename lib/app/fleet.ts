@@ -178,7 +178,7 @@ export async function loadFleet(
     if (!alert.agent_id) continue;
     const counts = alertsByAgent.get(alert.agent_id) ?? { open: 0, critical: 0 };
     counts.open += 1;
-    if (alert.severity === "critical") counts.critical += 1;
+    if (alert.severity === "critical" || alert.severity === "high") counts.critical += 1;
     alertsByAgent.set(alert.agent_id, counts);
   }
 

@@ -23,7 +23,9 @@ import { requireWorkspace } from "@/lib/app/context";
 import { createClient } from "@/lib/supabase/server";
 import { loadUsageEvents, summarise } from "@/lib/app/resources";
 import { formatCompact, formatCurrency, formatRelative, humanize, isExpired } from "@/lib/app/format";
-import { combineSignals, agentContinuity } from "@/lib/app/monitoring";
+import { agentContinuity } from "@/lib/app/monitoring";
+import { loadLastSeenByAgent, workspaceSignals } from "@/lib/app/monitoring-data";
+import { LiveRefresh } from "@/components/live-refresh";
 import { Badge, DemoBadge, EmptyState, PageHeader, Panel, ProgressBar, StatCard, tdClass, thClass, type Tone } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Overview · Remit" };
@@ -153,7 +155,7 @@ export default async function OverviewPage() {
   const events = (eventsRes.data as EventRow[] | null) ?? [];
 
   const usageSince = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const [openAlertsRes, criticalAlertsRes, resourceRows] = await Promise.all([
+  const [openAlertsRes, criticalAlertsRes, resourceRows, allOpenAlertsRes, denialRowsRes, lastSeen] = await Promise.all([
     supabase.from("alerts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).eq("status", "open"),
     supabase
       .from("alerts")
@@ -162,6 +164,14 @@ export default async function OverviewPage() {
       .eq("status", "open")
       .eq("severity", "critical"),
     loadUsageEvents(supabase, workspaceId, usageSince),
+    supabase.from("alerts").select("agent_id, severity").eq("workspace_id", workspaceId).eq("status", "open"),
+    supabase
+      .from("authority_decisions")
+      .select("agent_id")
+      .eq("workspace_id", workspaceId)
+      .eq("allowed", false)
+      .gte("created_at", usageSince.toISOString()),
+    loadLastSeenByAgent(supabase, workspaceId),
   ]);
 
   const openAlertCount = openAlertsRes.count ?? 0;
@@ -268,36 +278,67 @@ export default async function OverviewPage() {
   const showProgress = !showSetup && setupCompleted < setupSteps.length;
 
   const recentDeniedByAgent = new Map<string, number>();
-  for (const d of decisions) {
-    if (!d.allowed && d.agent_id) recentDeniedByAgent.set(d.agent_id, (recentDeniedByAgent.get(d.agent_id) ?? 0) + 1);
+  for (const row of (denialRowsRes.data as { agent_id: string | null }[] | null) ?? []) {
+    if (row.agent_id) recentDeniedByAgent.set(row.agent_id, (recentDeniedByAgent.get(row.agent_id) ?? 0) + 1);
   }
   const policiesByAgent = new Map(activePolicies.map((p) => [p.agent_id, p]));
-  const alertsByAgent = new Map<string, number>();
-  for (const a of alerts) {
-    if (a.agent_id) alertsByAgent.set(a.agent_id, (alertsByAgent.get(a.agent_id) ?? 0) + 1);
+  const alertsByAgent = new Map<string, { open: number; critical: number }>();
+  for (const a of (allOpenAlertsRes.data as { agent_id: string | null; severity: string }[] | null) ?? []) {
+    if (!a.agent_id) continue;
+    const counts = alertsByAgent.get(a.agent_id) ?? { open: 0, critical: 0 };
+    counts.open += 1;
+    if (a.severity === "critical" || a.severity === "high") counts.critical += 1;
+    alertsByAgent.set(a.agent_id, counts);
   }
+
+  const consumptionByAgent = new Map<string, { amount: number; tokens: number; computeSeconds: number; toolCalls: number }>();
+  for (const row of resourceRows) {
+    if (!row.agent_id || row.status !== "allowed") continue;
+    const entry = consumptionByAgent.get(row.agent_id) ?? { amount: 0, tokens: 0, computeSeconds: 0, toolCalls: 0 };
+    entry.amount += Number(row.amount ?? 0);
+    entry.tokens += Number(row.input_tokens ?? 0) + Number(row.output_tokens ?? 0);
+    entry.computeSeconds += Number(row.compute_seconds ?? 0);
+    if (row.event_type === "tool_call") entry.toolCalls += 1;
+    consumptionByAgent.set(row.agent_id, entry);
+  }
+  const agentPressure = (agentId: string): number => {
+    const policy = policiesByAgent.get(agentId);
+    const used = consumptionByAgent.get(agentId);
+    if (!policy || !used) return 0;
+    return Math.max(
+      pctOf(used.amount, policy.budget_amount ?? policy.max_amount),
+      pctOf(used.tokens, policy.max_tokens),
+      pctOf(used.computeSeconds, policy.max_compute_seconds),
+      pctOf(used.toolCalls, policy.max_tool_calls),
+    );
+  };
+
   const agentMonitor = agents.map((agent) => {
     const policy = policiesByAgent.get(agent.id);
-    const hasAuthority = Boolean(policy);
+    const counts = alertsByAgent.get(agent.id) ?? { open: 0, critical: 0 };
     const continuity = agentContinuity({
       status: agent.status,
-      authorityState: hasAuthority ? "valid" : "none",
-      openAlerts: alertsByAgent.get(agent.id) ?? 0,
-      criticalAlerts: 0,
-      budgetPressurePct: 0,
+      authorityState: policy ? "valid" : "none",
+      openAlerts: counts.open,
+      criticalAlerts: counts.critical,
+      budgetPressurePct: agentPressure(agent.id),
       recentDenied: recentDeniedByAgent.get(agent.id) ?? 0,
+      lastSeenAt: lastSeen.get(agent.id) ?? null,
     });
-    return { agent, policy, continuity, openAlerts: alertsByAgent.get(agent.id) ?? 0, recentDenied: recentDeniedByAgent.get(agent.id) ?? 0 };
+    return { agent, policy, continuity, openAlerts: counts.open, recentDenied: recentDeniedByAgent.get(agent.id) ?? 0 };
   });
 
-  const monitorSignals: { label: string; ok: boolean; tone: Tone; detail: string; href: string }[] = [
-    { label: "Authority grants", ok: agents.length === 0 || agents.every((a) => a.status !== "active" || policiesByAgent.has(a.id)), tone: agents.some((a) => a.status === "active" && !policiesByAgent.has(a.id)) ? "warning" : "success", detail: `${activePolicies.length} live polic${activePolicies.length === 1 ? "y" : "ies"} covering ${healthy}/${activeAgents} active agents`, href: "/authority" },
-    { label: "Policy & ethics boundaries", ok: agents.length === 0 || decisionCount > 0 || activePolicies.length > 0, tone: activePolicies.length > 0 ? "success" : "warning", detail: activePolicies.length > 0 ? "Scoped actions/resources/limits enforced per action" : "No policy boundaries configured", href: "/policies" },
-    { label: "Budget / resource limits", ok: criticalAlertCount === 0 && budgetPressurePct < 100, tone: criticalAlertCount > 0 || budgetPressurePct >= 100 ? "danger" : budgetPressurePct >= 85 || openAlertCount > 0 ? "warning" : "success", detail: criticalAlertCount > 0 ? "Critical budget/authority alerts open" : budgetPressurePct > 0 ? `Workspace usage at ${budgetPressurePct}% of configured limits (30d)` : "No budget pressure recorded", href: "/budgets" },
-    { label: "Live monitoring feed", ok: decisionCount > 0 || telemetryCount > 0 || agents.length === 0, tone: decisionCount > 0 || telemetryCount > 0 ? "success" : "warning", detail: decisionCount > 0 || telemetryCount > 0 ? `${decisionCount} decisions, ${telemetryCount} usage events recorded` : "No events yet — connect an agent", href: "/activity" },
-    { label: "Alerts & audit", ok: openAlertCount === 0, tone: criticalAlertCount > 0 ? "danger" : openAlertCount > 0 ? "warning" : "success", detail: openAlertCount > 0 ? `${openAlertCount} open alert${openAlertCount === 1 ? "" : "s"} (${criticalAlertCount} critical)` : "No open alerts; decisions preserved in audit", href: "/alerts" },
-  ];
-  const combinedStatus = combineSignals(monitorSignals);
+  const { signals: monitorSignals, combined: combinedStatus } = workspaceSignals({
+    agents,
+    activePolicyAgentIds: policyAgentIds,
+    activePolicyCount: activePolicies.length,
+    decisionCount,
+    telemetryCount,
+    openAlertCount,
+    criticalAlertCount,
+    budgetPressurePct,
+    lastSeen,
+  });
 
   const quickActions = [
     { label: "Connect agent (auto-monitor)", href: "/integrations", icon: Activity },
@@ -316,6 +357,7 @@ export default async function OverviewPage() {
         description="Continuous monitoring of agent authority, policy/ethics boundaries, and resource use. Connect an agent to monitor it automatically."
         actions={
           <>
+            <LiveRefresh />
             <span className="hidden text-[11px] text-slate-600 sm:inline">
               {new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
             </span>

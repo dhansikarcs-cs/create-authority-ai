@@ -43,9 +43,30 @@ export function createGuard({ agent, url = process.env.REMIT_URL, key = process.
       if (!res.ok) throw new Error(`Remit gateway error ${res.status}: ${JSON.stringify(decision)}`);
       return decision;
     },
+
+    /** Liveness only — call on an interval even when the agent has no actions. */
+    async heartbeat() {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(`${base}/api/v1/heartbeat`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          const body = await res.text();
+          throw new Error(`Remit heartbeat failed ${res.status}: ${body}`);
+        }
+        return res.json();
+      } finally {
+        clearTimeout(t);
+      }
+    },
   };
 }
 
 // Example:
 // const guard = createGuard({ agent: "invoice-agent" });
 // await guard.check({ action: "prepare_payment", resource: "payments", amount: 2500, event_type: "financial" });
+// setInterval(() => guard.heartbeat().catch(() => {}), 60_000); // stay visible while idle

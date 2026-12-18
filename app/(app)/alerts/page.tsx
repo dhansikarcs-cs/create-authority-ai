@@ -4,6 +4,7 @@ import { Bell, ShieldCheck } from "lucide-react";
 import { requireWorkspace } from "@/lib/app/context";
 import { createClient } from "@/lib/supabase/server";
 import { AlertRow, type AlertItem } from "@/components/alert-row";
+import { LiveRefresh } from "@/components/live-refresh";
 import { EmptyState, PageHeader, Panel, type Tone } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Alerts · Remit" };
@@ -104,10 +105,13 @@ export default async function AlertsPage({
         title="Alerts"
         description="Authority violations, budget pressure and security signals raised by the deterministic engine and gateway. Acknowledge to accept ownership; resolve only when the cause is addressed."
         actions={
-          <Link href="/security" className="btn btn-secondary">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Security events
-          </Link>
+          <>
+            <LiveRefresh />
+            <Link href="/security" className="btn btn-secondary">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Security events
+            </Link>
+          </>
         }
       />
 
